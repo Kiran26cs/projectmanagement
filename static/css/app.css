@@ -6,3 +6,6 @@
   .app-shell { flex-direction: column; }
   .app-sidebar { width: 100%; }
 }
+
+/* Chart surface token (validated against the burn-up palette). */
+.viz-root { background: #fcfcfb; }

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -27,6 +28,7 @@ INSTALLED_APPS = [
     "apps.tenancy",
     "apps.projects",
     "apps.people",
+    "apps.work",
 ]
 
 MIDDLEWARE = [
@@ -93,6 +95,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "nightly-project-snapshots": {
+        "task": "apps.work.tasks.nightly_snapshots",
+        "schedule": crontab(hour=0, minute=5),
+    },
+}
 
 # --- Auth: Google sign-in only, invite-only ---
 AUTH_USER_MODEL = "accounts.User"

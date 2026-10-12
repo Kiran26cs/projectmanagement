@@ -10,5 +10,6 @@ urlpatterns = [
     path("settings/", include("apps.tenancy.urls")),
     path("projects/", include("apps.projects.urls")),
     path("people/", include("apps.people.urls")),
+    path("work/", include("apps.work.urls")),
     path("admin/", admin.site.urls),
 ]

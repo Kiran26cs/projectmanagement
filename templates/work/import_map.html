@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Map columns · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'work:list' %}">Work</a></li><li class="breadcrumb-item"><a href="{% url 'work:import_start' %}">Import CSV</a></li><li class="breadcrumb-item active" aria-current="page">Map columns</li></ol></nav>
+<h1 class="h3 mb-1">Map columns</h1>
+<p class="text-body-secondary">{{ job.filename }} → {{ job.project.key }} · {{ row_count }} data row{{ row_count|pluralize }}. Matching columns were chosen for you; check them.</p>
+
+{% if errors %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon" aria-hidden="true"></i> {% for e in errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+
+<form method="post" class="mb-4" style="max-width: 40rem">
+  {% csrf_token %}
+  {% for f in fields %}
+  <div class="row mb-2 align-items-center">
+    <label class="col-sm-5 col-form-label" for="map-{{ f.name }}">{{ f.label }}{% if f.required %} <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(required)</span>{% endif %}</label>
+    <div class="col-sm-7">
+      <select class="form-select" id="map-{{ f.name }}" name="{{ f.name }}">
+        <option value="">— not in file —</option>
+        {% for index, header in columns %}<option value="{{ index }}"{% if f.selected == index %} selected{% endif %}>{{ header|default:"(blank header)" }} (column {{ forloop.counter }})</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="form-check my-3">
+    <input class="form-check-input" type="checkbox" id="dayfirst" name="dayfirst"{% if dayfirst %} checked{% endif %}>
+    <label class="form-check-label" for="dayfirst">Dates are day-first (e.g. 03/04/2026 is 3 April)</label>
+  </div>
+  <button class="btn btn-primary" type="submit">Preview import</button>
+</form>
+
+<h2 class="h6">First rows of your file</h2>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered">
+    <thead><tr>{% for h in sample_headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for number, cells in sample %}<tr>{% for c in cells %}<td>{{ c|truncatechars:40 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

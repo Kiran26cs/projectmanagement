@@ -27,6 +27,8 @@
   <dt class="col-sm-2">Scope</dt><dd class="col-sm-10">{{ project.description|linebreaksbr|default:"—" }}</dd>
 </dl>
 
+{% include "work/_overview.html" %}
+
 <section class="mb-4" aria-labelledby="ms-h">
   <div class="d-flex justify-content-between align-items-center mb-2">
     <h2 class="h5 mb-0" id="ms-h">Milestones</h2>
@@ -94,4 +96,12 @@
   </div>
   {% else %}<p class="text-body-secondary">Nobody is allocated yet.</p>{% endif %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+{% load static %}
+{% if overview.has_burnup %}
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.35.2/plotly-basic.min.js"></script>
+<script src="{% static 'js/burnup.js' %}"></script>
+{% endif %}
 {% endblock %}

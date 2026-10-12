@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Import work items · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'work:list' %}">Work</a></li><li class="breadcrumb-item active" aria-current="page">Import CSV</li></ol></nav>
+<h1 class="h3 mb-3">Import work items from CSV</h1>
+<p class="text-body-secondary">Works with a Jira export or any CSV with a header row. Next you'll map columns, preview the result and fix problems before anything is saved. Importing the same file again updates items instead of duplicating them.</p>
+
+{% if error %}<div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon" aria-hidden="true"></i> {{ error }}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="row g-3 mb-5" style="max-width: 40rem">
+  {% csrf_token %}
+  <div class="col-12">
+    <label class="form-label" for="project">Project</label>
+    <select class="form-select" id="project" name="project" required>
+      <option value="">Choose…</option>
+      {% for p in projects %}<option value="{{ p.pk }}">{{ p.key }} {{ p.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-12">
+    <label class="form-label" for="file">CSV file (up to 5 MB, 5,000 rows)</label>
+    <input class="form-control" type="file" id="file" name="file" accept=".csv,text/csv" required>
+  </div>
+  <div class="col-12"><button class="btn btn-primary" type="submit">Upload and map columns</button></div>
+</form>
+
+<h2 class="h5">Recent imports</h2>
+{% if jobs %}
+<table class="table align-middle">
+  <thead><tr><th>When</th><th>File</th><th>Project</th><th>Status</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr>
+      <td>{{ j.created_at|date:"j M Y H:i" }}</td><td>{{ j.filename }}</td><td>{{ j.project.key }}</td>
+      <td>{{ j.get_status_display }}</td>
+      <td>{% if j.status == "completed" %}<a href="{% url 'work:import_result' j.pk %}">{{ j.rows_created }} new · {{ j.rows_updated }} updated · {{ j.rows_failed }} failed</a>{% else %}<a href="{% url 'work:import_map' j.pk %}">Continue</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="text-body-secondary">No imports yet.</p>{% endif %}
+{% endblock %}

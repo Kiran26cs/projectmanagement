@@ -1,0 +1,82 @@
+{# Work overview for a project: status counts, burn-up chart, blocked and aging items. Needs `overview`. #}
+<section class="mb-4" aria-labelledby="wk-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="wk-h">Work progress</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'work:list' %}?project={{ project.pk }}">All work items</a>
+  </div>
+
+  {% if overview.total %}
+  <div class="row g-2 mb-3">
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.counts.todo }}</span> <span class="text-body-secondary"><i class="bi bi-circle" aria-hidden="true"></i> To do</span></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.counts.in_progress }}</span> <span class="text-body-secondary"><i class="bi bi-play-circle" aria-hidden="true"></i> In progress</span></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.counts.done }}</span> <span class="text-body-secondary"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span></div></div>
+    <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.blocked|length }}</span> <span class="text-body-secondary"><i class="bi bi-slash-circle" aria-hidden="true"></i> Blocked</span></div></div>
+  </div>
+  {% endif %}
+
+  {% if overview.has_burnup %}
+  <div class="viz-root card card-body mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+      <h3 class="h6 mb-0" id="burnup-title">Burn-up: scope vs done</h3>
+      {% if overview.has_points %}
+      <div class="btn-group btn-group-sm" role="group" aria-label="Unit">
+        <input type="radio" class="btn-check" name="burnup-unit" id="unit-items" value="items" checked>
+        <label class="btn btn-outline-secondary" for="unit-items">Items</label>
+        <input type="radio" class="btn-check" name="burnup-unit" id="unit-points" value="points">
+        <label class="btn btn-outline-secondary" for="unit-points">Points</label>
+      </div>
+      {% endif %}
+    </div>
+    <div id="burnup-chart" role="img" aria-labelledby="burnup-title" style="height: 320px"></div>
+    <details class="mt-2">
+      <summary class="small">View as table</summary>
+      <div class="table-responsive" style="max-height: 16rem">
+        <table class="table table-sm mb-0">
+          <thead><tr><th scope="col">Date</th><th scope="col">Scope</th><th scope="col">Done</th></tr></thead>
+          <tbody id="burnup-table"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  {{ overview.burnup|json_script:"burnup-data" }}
+  {% else %}
+  <p class="text-body-secondary">No work items yet. <a href="{% url 'work:import_start' %}">Import a CSV</a> or add items on the Work page to see progress.</p>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <h3 class="h6"><i class="bi bi-slash-circle" aria-hidden="true"></i> Blocked items</h3>
+      {% if overview.blocked %}
+      <ul class="list-group">
+        {% for i in overview.blocked %}
+        <li class="list-group-item"><strong>{{ i.external_id|default:i.pk }}</strong> {{ i.title|truncatechars:60 }}
+          <div class="small text-body-secondary">{{ i.blocked_reason|default:"No reason given" }}{% if i.blocked_days is not None %} · blocked {{ i.blocked_days }} day{{ i.blocked_days|pluralize }}{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="text-body-secondary">Nothing is blocked.</p>{% endif %}
+    </div>
+    <div class="col-md-6">
+      <h3 class="h6"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Oldest in progress</h3>
+      {% if overview.aging %}
+      <ul class="list-group">
+        {% for i in overview.aging %}
+        <li class="list-group-item d-flex justify-content-between"><span><strong>{{ i.external_id|default:i.pk }}</strong> {{ i.title|truncatechars:50 }}<span class="small text-body-secondary d-block">{{ i.assignee.name|default:"Unassigned" }}</span></span><span class="text-nowrap">{{ i.age_days }} day{{ i.age_days|pluralize }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="text-body-secondary">Nothing is in progress.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="mb-4" aria-labelledby="sp-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="sp-h">Sprints</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'work:sprint_create' project.pk %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add sprint</button>{% endif %}
+  </div>
+  {% for s in sprints %}
+    <span class="badge text-bg-light border fs-6 me-1 mb-1">{{ s.name }}{% if s.start %} · {{ s.start|date:"j M" }}–{{ s.end|date:"j M"|default:"…" }}{% endif %}
+      {% if can_edit %}<button class="btn btn-link btn-sm p-0 ms-1" hx-get="{% url 'work:sprint_edit' s.pk %}" hx-target="#modal-content" aria-label="Edit {{ s.name }}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+      <form class="d-inline" hx-post="{% url 'work:sprint_delete' s.pk %}" hx-confirm="Delete sprint {{ s.name }}? Its items stay, just unassigned from the sprint.">{% csrf_token %}<button class="btn btn-link btn-sm p-0 text-danger" type="submit" aria-label="Delete {{ s.name }}"><i class="bi bi-trash" aria-hidden="true"></i></button></form>{% endif %}
+    </span>
+  {% empty %}<p class="text-body-secondary">No sprints defined. Sprints named in an imported CSV are created automatically.</p>{% endfor %}
+</section>

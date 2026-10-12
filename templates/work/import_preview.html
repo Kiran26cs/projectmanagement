@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Preview import · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'work:list' %}">Work</a></li><li class="breadcrumb-item"><a href="{% url 'work:import_start' %}">Import CSV</a></li><li class="breadcrumb-item active" aria-current="page">Preview</li></ol></nav>
+<h1 class="h3 mb-1">Preview import</h1>
+<p class="text-body-secondary">Nothing has been saved yet. {{ job.filename }} → {{ job.project.key }}</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="border rounded p-3"><div class="fs-3">{{ creates }}</div><div class="text-body-secondary"><i class="bi bi-plus-circle" aria-hidden="true"></i> New items</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3"><div class="fs-3">{{ updates }}</div><div class="text-body-secondary"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Updated</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3"><div class="fs-3">{{ unchanged }}</div><div class="text-body-secondary"><i class="bi bi-dash-circle" aria-hidden="true"></i> Unchanged</div></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-3 {% if error_count %}border-danger{% endif %}"><div class="fs-3">{{ error_count }}</div><div class="text-body-secondary"><i class="bi bi-x-octagon" aria-hidden="true"></i> Rows with errors (skipped)</div></div></div>
+</div>
+
+{% for w in plan.warnings %}<div class="alert alert-warning py-2" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div>{% endfor %}
+
+{% if status_values %}
+<h2 class="h5 mt-4">Status mapping</h2>
+<form method="post" class="mb-4" style="max-width: 36rem">
+  {% csrf_token %}
+  <table class="table table-sm align-middle">
+    <thead><tr><th>Status in file</th><th>Rows</th><th>Treat as</th></tr></thead>
+    <tbody>
+    {% for v in status_values %}
+      <tr>
+        <td>{{ v.source|default:"(blank)" }}{% if not v.known %} <span class="badge text-bg-warning"><i class="bi bi-question-circle" aria-hidden="true"></i> Unrecognised</span>{% endif %}</td>
+        <td>{{ v.count }}</td>
+        <td>
+          <label class="visually-hidden" for="sv-{{ forloop.counter }}">Treat “{{ v.source }}” as</label>
+          <select class="form-select form-select-sm" id="sv-{{ forloop.counter }}" name="status::{{ v.source|lower }}">
+            {% for value, label in statuses %}<option value="{{ value }}"{% if value == v.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button class="btn btn-outline-primary btn-sm" type="submit">Apply status mapping</button>
+</form>
+{% endif %}
+
+{% if error_count %}
+<h2 class="h5">Row errors {% if error_count > 100 %}<small class="text-body-secondary">(first 100 of {{ error_count }})</small>{% endif %}</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-sm">
+    <thead><tr><th>Row</th><th>Problem</th></tr></thead>
+    <tbody>{% for r in errors %}<tr><td>{{ r.row_number }}</td><td>{% for e in r.errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if sample %}
+<h2 class="h5">How the first rows will look</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-sm">
+    <thead><tr><th>Row</th><th>Key</th><th>Title</th><th>Type</th><th>Status</th><th>Assignee</th><th>Estimate</th><th>Action</th></tr></thead>
+    <tbody>{% for r in sample %}<tr><td>{{ r.row_number }}</td><td>{{ r.parsed.external_id }}</td><td>{{ r.parsed.title|truncatechars:50 }}</td><td>{{ r.parsed.type }}</td><td>{{ r.parsed.status }}</td><td>{{ r.parsed.assignee_name|default:"—" }}</td><td>{{ r.parsed.estimate|default_if_none:"—" }}</td><td>{{ r.action }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="d-flex gap-2">
+  <a class="btn btn-outline-secondary" href="{% url 'work:import_map' job.pk %}">Back to mapping</a>
+  <form method="post" action="{% url 'work:import_confirm' job.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit"{% if not creates and not updates and not unchanged %} disabled{% endif %}>
+      Import {{ creates|add:updates }} item{{ creates|add:updates|pluralize }}{% if error_count %}, skip {{ error_count }} with errors{% endif %}
+    </button>
+  </form>
+</div>
+{% endblock %}

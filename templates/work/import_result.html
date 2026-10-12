@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Import result · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'work:list' %}">Work</a></li><li class="breadcrumb-item"><a href="{% url 'work:import_start' %}">Import CSV</a></li><li class="breadcrumb-item active" aria-current="page">Result</li></ol></nav>
+<h1 class="h3 mb-1">Import {{ job.get_status_display|lower }}</h1>
+<p class="text-body-secondary">{{ job.filename }} → {{ job.project.key }}{% if job.completed_at %} · {{ job.completed_at|date:"j M Y H:i" }}{% endif %}</p>
+
+{% if job.status == "completed" %}
+<div class="alert alert-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>
+  {{ job.rows_created }} created, {{ job.rows_updated }} updated, {{ job.rows_unchanged }} unchanged, {{ job.rows_failed }} failed (of {{ job.rows_total }} rows).
+</div>
+{% for w in job.warnings %}<div class="alert alert-warning py-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</div>{% endfor %}
+{% if job.errors %}
+<div class="d-flex justify-content-between align-items-center">
+  <h2 class="h5">Rows that were skipped</h2>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'work:import_errors_csv' job.pk %}"><i class="bi bi-download" aria-hidden="true"></i> Download error report</a>
+</div>
+<div class="table-responsive">
+  <table class="table table-sm">
+    <thead><tr><th>Row</th><th>Problem</th></tr></thead>
+    <tbody>{% for e in job.errors|slice:":200" %}<tr><td>{{ e.row }}</td><td>{{ e.errors|join:" · " }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
+<a class="btn btn-primary" href="{% url 'projects:detail' job.project_id %}">View project</a>
+<a class="btn btn-outline-secondary" href="{% url 'work:list' %}?project={{ job.project_id }}">View items</a>
+{% endif %}
+{% endblock %}

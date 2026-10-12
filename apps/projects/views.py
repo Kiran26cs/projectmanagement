@@ -7,6 +7,8 @@ from apps.people.services.capacity import capacity_for_team, project_weekly_hour
 from apps.tenancy.crud import modal_form, refresh_response
 from apps.tenancy.models import Role
 from apps.tenancy.permissions import team_role_required
+from apps.work.models import Sprint
+from apps.work.services.overview import project_overview
 
 from .forms import MilestoneForm, ProjectForm
 from .models import Milestone, Project
@@ -71,6 +73,8 @@ def project_detail(request, pk):
             "allocations": allocations,
             "weekly_hours": list(zip(weeks, weekly, strict=True)),
             "first_week": first_week,
+            "overview": project_overview(project),
+            "sprints": Sprint.objects.for_team(request.team).filter(project=project),
             "can_edit": request.membership.has_role(Role.LEAD),
         },
     )

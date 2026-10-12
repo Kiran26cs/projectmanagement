@@ -46,8 +46,16 @@ class TeamModelForm(BootstrapFormMixin, forms.ModelForm):
         self._style_widgets()
 
     def _get_validation_exclusions(self):
+        # Relations the view has already set on the instance (team, and parents such as project)
+        # aren't form fields, but unique constraints that include them must still be validated.
         exclude = super()._get_validation_exclusions()
-        exclude.discard("team")
+        for model_field in self.instance._meta.concrete_fields:
+            if (
+                model_field.is_relation
+                and model_field.name not in self.fields
+                and getattr(self.instance, model_field.attname) is not None
+            ):
+                exclude.discard(model_field.name)
         return exclude
 
 

@@ -5,6 +5,7 @@
   <ul class="nav nav-pills flex-column gap-1">
     <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a></li>
     <li class="nav-item"><a class="nav-link{% if request.resolver_match.namespace == 'projects' %} active{% endif %}" href="{% url 'projects:list' %}"><i class="bi bi-kanban" aria-hidden="true"></i> Projects</a></li>
+    <li class="nav-item"><a class="nav-link{% if request.resolver_match.namespace == 'work' %} active{% endif %}" href="{% url 'work:list' %}"><i class="bi bi-list-check" aria-hidden="true"></i> Work</a></li>
     <li class="nav-item"><a class="nav-link{% if request.resolver_match.namespace == 'people' %} active{% endif %}" href="{% url 'people:list' %}"><i class="bi bi-people" aria-hidden="true"></i> People</a></li>
     <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Risks</span></li>
     <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-check2-square" aria-hidden="true"></i> To-dos</span></li>

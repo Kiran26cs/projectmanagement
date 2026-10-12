@@ -1,0 +1,55 @@
+{% if page.object_list %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Key</th><th>Title</th><th>Type</th><th>Status</th><th>Assignee</th><th>Est.</th><th>Age</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for item in page.object_list %}
+      <tr>
+        <td class="text-nowrap"><a class="text-decoration-none" href="{% url 'projects:detail' item.project_id %}">{{ item.project.key }}</a> {{ item.external_id|default:item.pk }}</td>
+        <td>{{ item.title }}
+          {% if item.is_blocked %}<span class="badge text-bg-danger" title="{{ item.blocked_reason }}"><i class="bi bi-slash-circle" aria-hidden="true"></i> Blocked{% if item.blocked_days is not None %} {{ item.blocked_days }}d{% endif %}</span>{% endif %}
+        </td>
+        <td>{{ item.get_type_display }}</td>
+        <td>
+          {% if item.current_status == "done" %}<span class="badge text-bg-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span>
+          {% elif item.current_status == "in_progress" %}<span class="badge text-bg-primary"><i class="bi bi-play-circle" aria-hidden="true"></i> In progress</span>
+          {% elif item.current_status == "cancelled" %}<span class="badge text-bg-secondary"><i class="bi bi-x-circle" aria-hidden="true"></i> Cancelled</span>
+          {% else %}<span class="badge text-bg-light border"><i class="bi bi-circle" aria-hidden="true"></i> To do</span>{% endif %}
+        </td>
+        <td>{{ item.assignee.name|default:"—" }}</td>
+        <td>{{ item.estimate|default_if_none:"—"|floatformat:"-2" }}</td>
+        <td>{% if item.is_open %}{{ item.age_days }}d{% else %}—{% endif %}</td>
+        {% if can_edit %}
+        <td class="text-end text-nowrap">
+          <form class="d-inline" hx-post="{% url 'work:item_set_status' item.pk %}">
+            {% csrf_token %}
+            <label class="visually-hidden" for="st-{{ item.pk }}">Change status of {{ item.title }}</label>
+            <select id="st-{{ item.pk }}" class="form-select form-select-sm d-inline-block w-auto" name="status" hx-post="{% url 'work:item_set_status' item.pk %}" hx-trigger="change" hx-include="closest form">
+              {% for value, label in statuses %}<option value="{{ value }}"{% if value == item.current_status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </form>
+          {% if item.is_open %}
+            {% if item.is_blocked %}
+              <form class="d-inline" hx-post="{% url 'work:item_unblock' item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Unblock</button></form>
+            {% else %}
+              <button class="btn btn-sm btn-outline-danger" hx-get="{% url 'work:item_block' item.pk %}" hx-target="#modal-content">Block</button>
+            {% endif %}
+          {% endif %}
+          <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'work:item_edit' item.pk %}" hx-target="#modal-content">Edit</button>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<nav class="d-flex justify-content-between align-items-center" aria-label="Pages">
+  <span class="text-body-secondary small">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} · page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <div class="btn-group">
+    {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</nav>
+{% else %}
+<p class="text-body-secondary">No work items match. {% if can_import %}<a href="{% url 'work:import_start' %}">Import a CSV</a> or {% endif %}add one with “New item”.</p>
+{% endif %}

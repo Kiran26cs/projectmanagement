@@ -17,3 +17,11 @@
 - Capacity rules (`people/services/capacity.py`): working day = Mon-Fri minus team holidays; daily hours = weekly_hours/5; leave reduces net but not nominal hours; over-allocation = peak daily sum of active allocation percents above 100, and planned hours are scaled down proportionally so they never exceed net hours.
 - Project owner is a User (team member); allocation targets a Person. Projects are archived, never deleted.
 - Change history (simple-history) is on Project, Milestone and Allocation.
+- Phase 3 permissions: members can create/edit items, change status and block; only leads import CSVs and manage sprints. Viewers read only.
+- Work item status is normalized to to do / in progress / done / cancelled (blocked is a flag, not a status). `current_status` is non-editable and written only by `work/services/status.py` together with a `WorkItemTransition` row; a test scans the code to enforce this (rule 5).
+- CSV import: wizard of upload, column mapping, preview (writes nothing), confirm. Rows match on (project, source=csv, external_id), so re-importing is idempotent and unchanged rows are reported as such. Rows with errors are skipped and listed in a downloadable report; the rest are imported.
+- Import fallbacks: if the file has no start date, an in-progress or done item is treated as started on its created date; a done item without a resolved date gets the import time. Unrecognised statuses become To do unless overridden on the preview screen. Max 5,000 rows / 5 MB.
+- Burn-up uses daily snapshots (cancelled items excluded from scope). Snapshots are taken nightly at 00:05 UTC by Celery beat (`take_snapshots` runs it by hand). After an import, history is reconstructed from item dates and flagged `reconstructed`; reconstruction never overwrites a real snapshot and ignores items later removed or cancelled.
+- Burn-up chart colours are categorical slots 1 and 2 of the reference palette (validated in light and dark). The app itself is light-only for now, so the chart ships light tokens only.
+- Aging uses the started date, falling back to created. P85-based "aging" alerts come with the forecasting and risk phases.
+- Forms: unique constraints that include a parent set by the view (such as a sprint name within a project) are now validated, not left to raise a database error.
