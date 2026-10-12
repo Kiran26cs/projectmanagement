@@ -1,0 +1,31 @@
+{% if rows %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Project</th><th>Status</th><th>Priority</th><th>Owner</th><th>Target date</th><th>Next milestone</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% with p=row.project m=row.next_milestone %}
+      <tr>
+        <td>
+          <a href="{% url 'projects:detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.key }}</a>
+          {{ p.name }}
+          {% if p.archived %}<span class="badge text-bg-secondary"><i class="bi bi-archive" aria-hidden="true"></i> Archived</span>{% endif %}
+        </td>
+        <td>{% include "projects/_status_badge.html" with status=p.status label=p.get_status_display %}</td>
+        <td>{{ p.get_priority_display }}</td>
+        <td>{{ p.owner.email|default:"—" }}</td>
+        <td>{{ p.target_date|date:"j M Y"|default:"—" }}</td>
+        <td>
+          {% if m %}{{ m.name }} <span class="text-body-secondary small">{{ m.due_date|date:"j M" }}</span>
+            {% if m.is_overdue %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Overdue</span>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">No projects match.{% if can_edit %} Create the first one with “New project”.{% endif %}</p>
+{% endif %}

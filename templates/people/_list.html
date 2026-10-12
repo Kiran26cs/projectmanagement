@@ -1,0 +1,23 @@
+{% if rows %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Name</th><th>Title</th><th>Hours/week</th><th>This week</th><th>Next 8 weeks (peak)</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>
+          <a class="fw-semibold text-decoration-none" href="{% url 'people:detail' row.person.pk %}">{{ row.person.name }}</a>
+          {% if not row.person.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+        </td>
+        <td>{{ row.person.title|default:"—" }}</td>
+        <td>{{ row.person.weekly_hours|floatformat:"-2" }}</td>
+        <td>{% include "people/_alloc_badge.html" with percent=row.this_week.peak_percent %}</td>
+        <td>{% include "people/_alloc_badge.html" with percent=row.peak_percent %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">No people match.{% if can_edit %} Add your team with “New person”.{% endif %}</p>
+{% endif %}

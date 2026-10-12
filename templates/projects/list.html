@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Projects · Delivery Tool{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Projects</h1>
+  {% if can_edit %}
+  <button class="btn btn-primary" hx-get="{% url 'projects:create' %}" hx-target="#modal-content">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> New project
+  </button>
+  {% endif %}
+</div>
+
+<form id="project-filters" class="row g-2 mb-3" hx-get="{% url 'projects:list' %}" hx-target="#project-list"
+      hx-trigger="input changed delay:300ms from:#f-q, change from:#f-status, change from:#f-archived" hx-push-url="true">
+  <div class="col-12 col-md-4">
+    <label class="visually-hidden" for="f-q">Search</label>
+    <input class="form-control" id="f-q" type="search" name="q" value="{{ q }}" placeholder="Search name or key">
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-status">Status</label>
+    <select class="form-select" id="f-status" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3 d-flex align-items-center">
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="f-archived" name="archived" value="1"{% if show_archived %} checked{% endif %}>
+      <label class="form-check-label" for="f-archived">Show archived</label>
+    </div>
+  </div>
+</form>
+
+<div id="project-list">{% include "projects/_list.html" %}</div>
+{% endblock %}

@@ -25,6 +25,8 @@ INSTALLED_APPS = [
     "simple_history",
     "apps.accounts",
     "apps.tenancy",
+    "apps.projects",
+    "apps.people",
 ]
 
 MIDDLEWARE = [

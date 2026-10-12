@@ -12,3 +12,8 @@
 - Roles: viewer < member < lead < owner. Lead can invite member/viewer; only owner invites owners, changes roles, removes members. A team always keeps at least one owner.
 - `request.team` comes from the session but is only trusted if the user has a membership there. Every tenant model must extend `TeamOwnedModel` and be queried with `.for_team(request.team)`.
 - 422 responses are swapped by HTMX so validation errors show inline.
+- Phase 2 write access (projects, people, allocations, leave, holidays, milestones) needs the lead role; viewers and members read only.
+- Modal CRUD pattern: `tenancy.crud.modal_form` renders a form into the shared `#modal-content`; success returns `204 + HX-Refresh` so the page reloads with fresh data. `TeamModelForm` stamps the team and limits every foreign key to that team, so foreign ids fail validation.
+- Capacity rules (`people/services/capacity.py`): working day = Mon-Fri minus team holidays; daily hours = weekly_hours/5; leave reduces net but not nominal hours; over-allocation = peak daily sum of active allocation percents above 100, and planned hours are scaled down proportionally so they never exceed net hours.
+- Project owner is a User (team member); allocation targets a Person. Projects are archived, never deleted.
+- Change history (simple-history) is on Project, Milestone and Allocation.

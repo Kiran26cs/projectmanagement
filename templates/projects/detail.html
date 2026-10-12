@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ project.key }} · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Projects</a></li><li class="breadcrumb-item active" aria-current="page">{{ project.key }}</li></ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ project.key }} {{ project.name }}</h1>
+    {% include "projects/_status_badge.html" with status=project.status label=project.get_status_display %}
+    <span class="badge text-bg-light border">{{ project.get_priority_display }} priority</span>
+    {% if project.archived %}<span class="badge text-bg-secondary"><i class="bi bi-archive" aria-hidden="true"></i> Archived</span>{% endif %}
+  </div>
+  {% if can_edit %}
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-primary" hx-get="{% url 'projects:edit' project.pk %}" hx-target="#modal-content"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>
+    <form hx-post="{% url 'projects:toggle_archive' project.pk %}" class="m-0">{% csrf_token %}
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-archive" aria-hidden="true"></i> {% if project.archived %}Unarchive{% else %}Archive{% endif %}</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<dl class="row">
+  <dt class="col-sm-2">Owner</dt><dd class="col-sm-10">{{ project.owner.email|default:"—" }}</dd>
+  <dt class="col-sm-2">Start</dt><dd class="col-sm-10">{{ project.start|date:"j M Y"|default:"—" }}</dd>
+  <dt class="col-sm-2">Target date</dt><dd class="col-sm-10">{{ project.target_date|date:"j M Y"|default:"—" }}</dd>
+  <dt class="col-sm-2">Scope</dt><dd class="col-sm-10">{{ project.description|linebreaksbr|default:"—" }}</dd>
+</dl>
+
+<section class="mb-4" aria-labelledby="ms-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="ms-h">Milestones</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'projects:milestone_create' project.pk %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add milestone</button>{% endif %}
+  </div>
+  {% if milestones %}
+  <table class="table align-middle">
+    <thead><tr><th>Milestone</th><th>Phase</th><th>Due</th><th>Status</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for m in milestones %}
+      <tr>
+        <td>{{ m.name }}</td>
+        <td>{{ m.get_phase_display|default:"—" }}</td>
+        <td>{{ m.due_date|date:"j M Y" }}</td>
+        <td>
+          {% if m.status == "done" %}<span class="badge text-bg-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span>
+          {% elif m.is_overdue %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Overdue</span>
+          {% else %}<span class="badge text-bg-light border"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Pending</span>{% endif %}
+        </td>
+        {% if can_edit %}
+        <td class="text-end text-nowrap">
+          <form class="d-inline" hx-post="{% url 'projects:milestone_toggle_done' m.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success" type="submit">{% if m.status == "done" %}Reopen{% else %}Mark done{% endif %}</button></form>
+          <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'projects:milestone_edit' m.pk %}" hx-target="#modal-content">Edit</button>
+          <form class="d-inline" hx-post="{% url 'projects:milestone_delete' m.pk %}" hx-confirm="Delete milestone “{{ m.name }}”?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-body-secondary">No milestones yet.</p>{% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="al-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="al-h">Team allocation</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'people:allocation_create' %}?project={{ project.pk }}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Allocate person</button>{% endif %}
+  </div>
+  {% if allocations %}
+  <table class="table align-middle">
+    <thead><tr><th>Person</th><th>Allocation</th><th>From</th><th>To</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for a in allocations %}
+      <tr>
+        <td><a href="{% url 'people:detail' a.person_id %}">{{ a.person.name }}</a></td>
+        <td>{{ a.percent }}%</td>
+        <td>{{ a.start|date:"j M Y" }}</td>
+        <td>{{ a.end|date:"j M Y"|default:"open-ended" }}</td>
+        {% if can_edit %}
+        <td class="text-end text-nowrap">
+          <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'people:allocation_edit' a.pk %}" hx-target="#modal-content">Edit</button>
+          <form class="d-inline" hx-post="{% url 'people:allocation_delete' a.pk %}" hx-confirm="Remove this allocation?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3 class="h6">Planned hours per week (after leave and holidays)</h3>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr>{% for week, hours in weekly_hours %}<th scope="col">{{ week|date:"j M" }}</th>{% endfor %}</tr></thead>
+      <tbody><tr>{% for week, hours in weekly_hours %}<td>{{ hours }}</td>{% endfor %}</tr></tbody>
+    </table>
+  </div>
+  {% else %}<p class="text-body-secondary">Nobody is allocated yet.</p>{% endif %}
+</section>
+{% endblock %}

@@ -20,7 +20,16 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+  <div class="modal fade" id="app-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content" id="modal-content"></div></div>
+  </div>
   <script>
+    // Show the shared modal whenever HTMX loads content into it.
+    document.body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.detail.target.id === "modal-content") {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("app-modal")).show();
+      }
+    });
     // Let HTMX swap validation-error (422) responses into the page.
     document.body.addEventListener("htmx:beforeSwap", function (e) {
       if (e.detail.xhr.status === 422) { e.detail.shouldSwap = true; e.detail.isError = false; }

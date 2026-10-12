@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'people:list' %}">People</a></li><li class="breadcrumb-item active" aria-current="page">{{ person.name }}</li></ol></nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ person.name }}{% if not person.is_active %} <span class="badge text-bg-secondary">Inactive</span>{% endif %}</h1>
+    <div class="text-body-secondary">{{ person.title|default:"No title" }} · {{ person.weekly_hours|floatformat:"-2" }} h/week{% if person.email %} · {{ person.email }}{% endif %}</div>
+    <div class="mt-2">{% include "people/_alloc_badge.html" with percent=peak_percent %} <span class="small text-body-secondary">peak over next 8 weeks</span></div>
+  </div>
+  {% if can_edit %}<button class="btn btn-outline-primary" hx-get="{% url 'people:edit' person.pk %}" hx-target="#modal-content"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>{% endif %}
+</div>
+
+<section class="mb-4" aria-labelledby="cap-h">
+  <h2 class="h5" id="cap-h">Capacity, next 8 weeks</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Week of</th><th scope="col">Nominal h</th><th scope="col">Net h (after leave)</th>
+          <th scope="col">Planned h</th><th scope="col">Free h</th><th scope="col">Allocation</th>
+          {% for p in project_columns %}<th scope="col">{{ p.key }} h</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in week_rows %}{% with w=row.week %}
+        <tr>
+          <td>{{ w.week_start|date:"j M" }}</td><td>{{ w.nominal_hours }}</td><td>{{ w.net_hours }}</td>
+          <td>{{ w.allocated_hours }}</td><td>{{ w.free_hours }}</td>
+          <td>{% include "people/_alloc_badge.html" with percent=w.peak_percent %}</td>
+          {% for hours in row.cells %}<td>{{ hours }}</td>{% endfor %}
+        </tr>{% endwith %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="mb-4" aria-labelledby="al-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="al-h">Allocations</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'people:allocation_create' %}?person={{ person.pk }}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Allocate to project</button>{% endif %}
+  </div>
+  {% if allocations %}
+  <table class="table align-middle">
+    <thead><tr><th>Project</th><th>Allocation</th><th>From</th><th>To</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for a in allocations %}
+      <tr>
+        <td><a href="{% url 'projects:detail' a.project_id %}">{{ a.project }}</a></td>
+        <td>{{ a.percent }}%</td><td>{{ a.start|date:"j M Y" }}</td><td>{{ a.end|date:"j M Y"|default:"open-ended" }}</td>
+        {% if can_edit %}<td class="text-end text-nowrap">
+          <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'people:allocation_edit' a.pk %}" hx-target="#modal-content">Edit</button>
+          <form class="d-inline" hx-post="{% url 'people:allocation_delete' a.pk %}" hx-confirm="Remove this allocation?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>
+        </td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-body-secondary">No allocations.</p>{% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="lv-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="lv-h">Upcoming leave</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'people:leave_create' %}?person={{ person.pk }}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add leave</button>{% endif %}
+  </div>
+  {% if leaves %}
+  <ul class="list-group">
+    {% for l in leaves %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ l.get_type_display }}: {{ l.start|date:"j M Y" }} – {{ l.end|date:"j M Y" }}</span>
+      {% if can_edit %}<span class="text-nowrap">
+        <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'people:leave_edit' l.pk %}" hx-target="#modal-content">Edit</button>
+        <form class="d-inline" hx-post="{% url 'people:leave_delete' l.pk %}" hx-confirm="Delete this leave?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+      </span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="text-body-secondary">No upcoming leave.</p>{% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="sk-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="sk-h">Skills</h2>
+    {% if can_edit %}<button class="btn btn-sm btn-primary" hx-get="{% url 'people:skill_add' person.pk %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add skill</button>{% endif %}
+  </div>
+  {% for ps in person_skills %}
+    <span class="badge text-bg-light border fs-6 me-1 mb-1">{{ ps.skill.name }} · {{ ps.get_level_display }}
+      {% if can_edit %}<form class="d-inline" hx-post="{% url 'people:skill_remove' ps.pk %}">{% csrf_token %}<button class="btn-close ms-1" style="font-size: .6rem" type="submit" aria-label="Remove {{ ps.skill.name }}"></button></form>{% endif %}
+    </span>
+  {% empty %}<p class="text-body-secondary">No skills recorded.</p>{% endfor %}
+</section>
+{% endblock %}
