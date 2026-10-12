@@ -1,0 +1,37 @@
+<header class="app-topbar border-bottom bg-body px-3 py-2 d-flex align-items-center gap-3">
+  {% if user_memberships|length > 1 %}
+  <div class="dropdown">
+    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="bi bi-diagram-3" aria-hidden="true"></i> {{ current_team.name }}
+    </button>
+    <ul class="dropdown-menu">
+      {% for m in user_memberships %}
+      <li>
+        <form method="post" action="{% url 'tenancy:switch_team' %}">
+          {% csrf_token %}
+          <input type="hidden" name="team_id" value="{{ m.team_id }}">
+          <button class="dropdown-item{% if m.team_id == current_team.id %} active{% endif %}" type="submit">
+            {{ m.team.organization.name }} / {{ m.team.name }}
+          </button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% elif current_team %}
+  <span class="text-body-secondary small"><i class="bi bi-diagram-3" aria-hidden="true"></i> {{ current_team.organization.name }} / {{ current_team.name }}</span>
+  {% endif %}
+  <input class="form-control form-control-sm" style="max-width: 24rem" type="search" placeholder="Search" aria-label="Search" disabled>
+  <div class="ms-auto d-flex align-items-center gap-2">
+    <button class="btn btn-outline-secondary btn-sm" type="button" aria-label="Notifications" disabled>
+      <i class="bi bi-bell" aria-hidden="true"></i>
+    </button>
+    {% if user.is_authenticated %}
+    <span class="small text-body-secondary d-none d-md-inline">{{ user.email }}{% if current_membership %} · {{ current_membership.get_role_display }}{% endif %}</span>
+    <form method="post" action="{% url 'account_logout' %}" class="m-0">
+      {% csrf_token %}
+      <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button>
+    </form>
+    {% endif %}
+  </div>
+</header>

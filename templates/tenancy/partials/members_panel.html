@@ -1,0 +1,79 @@
+{% comment %}Wrapped by #members-panel on full-page loads; HTMX swaps its innerHTML.{% endcomment %}
+<div hx-target="#members-panel" hx-swap="innerHTML">
+  {% if error %}
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon" aria-hidden="true"></i> {{ error }}</div>
+  {% endif %}
+
+  <h2 class="h5">Members of {{ team.name }}</h2>
+  <div class="table-responsive mb-4">
+    <table class="table align-middle">
+      <thead><tr><th>Email</th><th>Role</th>{% if is_owner %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for m in members %}
+        <tr>
+          <td>{{ m.user.email }}</td>
+          <td>
+            {% if is_owner %}
+              <form class="d-flex gap-2" hx-post="{% url 'tenancy:change_role' m.pk %}">
+                {% csrf_token %}
+                <select class="form-select form-select-sm w-auto" name="role" aria-label="Role for {{ m.user.email }}">
+                  {% for value, label in roles %}<option value="{{ value }}"{% if value == m.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+              </form>
+            {% else %}
+              {{ m.get_role_display }}
+            {% endif %}
+          </td>
+          {% if is_owner %}
+          <td class="text-end">
+            <form hx-post="{% url 'tenancy:remove_member' m.pk %}" hx-confirm="Remove {{ m.user.email }} from this team?">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-person-dash" aria-hidden="true"></i> Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if can_manage %}
+  <h2 class="h5">Pending invitations</h2>
+  {% if invitations %}
+  <ul class="list-group mb-4">
+    {% for inv in invitations %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ inv.email }} <span class="badge text-bg-secondary">{{ inv.get_role_display }}</span>
+        <span class="small text-body-secondary">expires {{ inv.expires_at|date:"j M Y" }}</span></span>
+      <form hx-post="{% url 'tenancy:revoke_invitation' inv.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Revoke</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-body-secondary">No pending invitations.</p>
+  {% endif %}
+
+  <h2 class="h5">Invite someone</h2>
+  <form class="row g-2 align-items-start" hx-post="{% url 'tenancy:invite' %}">
+    {% csrf_token %}
+    <div class="col-12 col-md-5">
+      <label class="visually-hidden" for="id_email">Email</label>
+      <input class="form-control{% if invite_form.email.errors %} is-invalid{% endif %}" type="email" name="email" id="id_email"
+             placeholder="Google account email" value="{{ invite_form.email.value|default:'' }}" required>
+      {% for e in invite_form.email.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-8 col-md-3">
+      <label class="visually-hidden" for="id_role">Role</label>
+      <select class="form-select" name="role" id="id_role">
+        {% for value, label in invite_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-auto"><button class="btn btn-primary" type="submit">Send invite</button></div>
+  </form>
+  {% endif %}
+</div>

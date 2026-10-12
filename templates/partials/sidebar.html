@@ -1,0 +1,14 @@
+<nav class="app-sidebar bg-dark text-white p-3" aria-label="Main navigation">
+  <a class="d-block mb-4 fs-5 fw-semibold text-white text-decoration-none" href="{% url 'home' %}">
+    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Delivery Tool
+  </a>
+  <ul class="nav nav-pills flex-column gap-1">
+    <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a></li>
+    <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-kanban" aria-hidden="true"></i> Projects</span></li>
+    <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-people" aria-hidden="true"></i> Team load</span></li>
+    <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Risks</span></li>
+    <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-check2-square" aria-hidden="true"></i> To-dos</span></li>
+    <li class="nav-item"><span class="nav-link disabled"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Reports</span></li>
+    <li class="nav-item"><a class="nav-link{% if request.resolver_match.namespace == 'tenancy' %} active{% endif %}" href="{% url 'tenancy:members' %}"><i class="bi bi-gear" aria-hidden="true"></i> Settings</a></li>
+  </ul>
+</nav>

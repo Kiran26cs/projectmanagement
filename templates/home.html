@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Delivery Tool{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Dashboard</h1>
+<div class="alert alert-info" role="status">
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  Phase 0 skeleton is running. Projects, forecasts and risks arrive in later phases.
+</div>
+<button class="btn btn-primary" hx-get="{% url 'health' %}" hx-target="#health-result" hx-swap="innerHTML">
+  Check server health (HTMX)
+</button>
+<pre id="health-result" class="mt-3 mb-0"></pre>
+{% endblock %}

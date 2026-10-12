@@ -1,0 +1,11 @@
+{% extends "base_auth.html" %}
+{% block title %}No invitation · Delivery Tool{% endblock %}
+{% block content %}
+<div class="alert alert-warning mt-3" role="alert">
+  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+  <strong>No invitation found.</strong>
+  This Google account has no pending invitation. Ask a team owner or lead to invite the email
+  address you signed in with, then try again.
+</div>
+<a class="btn btn-outline-secondary w-100" href="{% url 'account_login' %}">Back to sign in</a>
+{% endblock %}
