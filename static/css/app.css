@@ -1,5 +1,9 @@
 .app-shell { display: flex; min-height: 100vh; }
 .app-sidebar { width: 14rem; flex-shrink: 0; }
+@media (min-width: 768px) {
+  /* Stays in view while the page scrolls; scrolls on its own if the menu is taller than the window. */
+  .app-sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+}
 .app-main { flex: 1; min-width: 0; }
 .app-sidebar .nav-link.disabled { color: rgba(255, 255, 255, 0.45); }
 @media (max-width: 767.98px) {

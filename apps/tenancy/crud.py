@@ -68,6 +68,23 @@ class TeamForm(BootstrapFormMixin, forms.Form):
         self._style_widgets()
 
 
+def option_field(team, kind, *, label, required=True, keep=None, preferred=None):
+    """Dropdown of a team's editable list (see lists.py). `keep` is a value already in use that
+    stays selectable even if it has since been archived; `preferred` is the default choice."""
+    from . import lists
+
+    options = lists.choices(team, kind, keep=keep)
+    if not required:
+        options = [("", "---------"), *options]
+    return forms.ChoiceField(
+        label=label,
+        choices=options,
+        required=required,
+        initial=lists.default_key(team, kind, preferred) if preferred else None,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+
 def date_input():
     return forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 

@@ -3,11 +3,14 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Projects</h1>
-  {% if can_edit %}
-  <button class="btn btn-primary" hx-get="{% url 'projects:create' %}" hx-target="#modal-content">
-    <i class="bi bi-plus-lg" aria-hidden="true"></i> New project
-  </button>
-  {% endif %}
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'projects:milestone_list' %}"><i class="bi bi-flag" aria-hidden="true"></i> Milestones</a>
+    {% if can_edit %}
+    <button class="btn btn-primary" hx-get="{% url 'projects:create' %}" hx-target="#modal-content">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> New project
+    </button>
+    {% endif %}
+  </div>
 </div>
 
 <form id="project-filters" class="row g-2 mb-3" hx-get="{% url 'projects:list' %}" hx-target="#project-list"

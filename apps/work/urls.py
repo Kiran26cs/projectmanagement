@@ -15,6 +15,7 @@ urlpatterns = [
     path("sprints/<int:pk>/edit/", views.sprint_edit, name="sprint_edit"),
     path("sprints/<int:pk>/delete/", views.sprint_delete, name="sprint_delete"),
     path("import/", views.import_start, name="import_start"),
+    path("import/template.csv", views.import_template, name="import_template"),
     path("import/<int:pk>/map/", views.import_map, name="import_map"),
     path("import/<int:pk>/preview/", views.import_preview, name="import_preview"),
     path("import/<int:pk>/confirm/", views.import_confirm, name="import_confirm"),

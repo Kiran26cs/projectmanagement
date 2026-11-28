@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Milestone templates · Delivery Tool{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Settings</h1>
+{% include "tenancy/_settings_tabs.html" with active="mtemplates" %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <p class="text-body-secondary mb-0">A template’s milestones are copied onto a project once, when it is created. Changing or adding to a template affects new projects only. Template milestones can’t be deleted, only archived; every project’s copy of the same milestone shares one ID, so you can filter it across projects.</p>
+  {% if can_manage %}<button class="btn btn-primary ms-3 text-nowrap" hx-get="{% url 'mtemplates:create' %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> New template</button>{% endif %}
+</div>
+
+{% for row in rows %}{% with t=row.template %}
+<section class="mb-5" aria-labelledby="tpl-{{ t.pk }}">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="tpl-{{ t.pk }}">{{ t.name }}
+      {% if t.is_default %}<span class="badge text-bg-primary">Default</span>{% endif %}
+      {% if t.archived %}<span class="badge text-bg-secondary">Archived</span>{% endif %}
+    </h2>
+    {% if can_manage %}
+    <div class="text-nowrap">
+      {% if not t.archived %}
+      <button class="btn btn-sm btn-primary" hx-get="{% url 'mtemplates:item_create' t.pk %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add milestone</button>
+      <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'mtemplates:edit' t.pk %}" hx-target="#modal-content">Edit</button>
+      {% endif %}
+      <form class="d-inline" hx-post="{% url 'mtemplates:archive' t.pk %}"{% if not t.archived %} hx-confirm="Archive {{ t.name }}? Existing projects keep their milestones; it just won’t be offered for new projects."{% endif %}>{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">{% if t.archived %}Restore{% else %}Archive{% endif %}</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th scope="col">#</th><th scope="col">Milestone</th><th scope="col">Phase</th><th scope="col">Used in</th>{% if can_manage %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for entry in row.items %}{% with i=entry.item %}
+        <tr{% if i.archived %} class="text-body-secondary"{% endif %}>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ i.name }}{% if i.archived %} <span class="badge text-bg-secondary">Archived</span>{% endif %}</td>
+          <td>{% for key, label in phases.items %}{% if key == i.phase %}{{ label }}{% endif %}{% endfor %}</td>
+          <td>{{ entry.used }} project{{ entry.used|pluralize }}</td>
+          {% if can_manage %}
+          <td class="text-end text-nowrap">
+            {% if not i.archived %}
+            <form class="d-inline" hx-post="{% url 'mtemplates:item_move' i.pk 'up' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Move {{ i.name }} up"{% if entry.first %} disabled{% endif %}><i class="bi bi-arrow-up" aria-hidden="true"></i></button></form>
+            <form class="d-inline" hx-post="{% url 'mtemplates:item_move' i.pk 'down' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Move {{ i.name }} down"{% if entry.last %} disabled{% endif %}><i class="bi bi-arrow-down" aria-hidden="true"></i></button></form>
+            <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'mtemplates:item_edit' i.pk %}" hx-target="#modal-content">Edit</button>
+            {% endif %}
+            <form class="d-inline" hx-post="{% url 'mtemplates:item_archive' i.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">{% if i.archived %}Restore{% else %}Archive{% endif %}</button></form>
+          </td>
+          {% endif %}
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endwith %}{% endfor %}
+{% endblock %}

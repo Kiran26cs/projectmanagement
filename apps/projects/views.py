@@ -4,14 +4,15 @@ from django.views.decorators.http import require_POST
 
 from apps.people.models import Allocation
 from apps.people.services.capacity import capacity_for_team, project_weekly_hours
+from apps.tenancy import lists
 from apps.tenancy.crud import modal_form, refresh_response
-from apps.tenancy.models import Role
+from apps.tenancy.models import ListOption, Role
 from apps.tenancy.permissions import team_role_required
 from apps.work.models import Sprint
 from apps.work.services.overview import project_overview
 
 from .forms import MilestoneForm, ProjectForm
-from .models import Milestone, Project
+from .models import Milestone, Project, TemplateMilestone
 
 
 def _project(request, pk):
@@ -27,7 +28,7 @@ def project_list(request):
 
     if q:
         projects = projects.filter(Q(name__icontains=q) | Q(key__icontains=q))
-    if status in Project.Status.values:
+    if status in lists.labels(request.team, ListOption.Kind.PROJECT_STATUS):
         projects = projects.filter(status=status)
     if not show_archived:
         projects = projects.filter(archived=False)
@@ -47,7 +48,7 @@ def project_list(request):
             "q": q,
             "status": status,
             "show_archived": show_archived,
-            "statuses": Project.Status.choices,
+            "statuses": lists.choices(request.team, ListOption.Kind.PROJECT_STATUS, keep=status),
             "can_edit": request.membership.has_role(Role.LEAD),
         },
     )
@@ -139,3 +140,36 @@ def milestone_toggle_done(request, pk):
 def milestone_delete(request, pk):
     _milestone(request, pk).delete()
     return refresh_response()
+
+
+@team_role_required(Role.VIEWER)
+def milestone_list(request):
+    """The same template milestone across every project, e.g. all "Performance test" milestones."""
+    team = request.team
+    params = request.GET
+    milestones = (
+        Milestone.objects.for_team(team)
+        .select_related("project", "template_item")
+        .order_by("due_date", "project__key")
+    )
+    item_id = params.get("milestone", "")
+    project_id = params.get("project", "")
+    status = params.get("status", "")
+    if item_id.isdigit():
+        milestones = milestones.filter(template_item_id=int(item_id))
+    if project_id.isdigit():
+        milestones = milestones.filter(project_id=int(project_id))
+    if status in Milestone.Status.values:
+        milestones = milestones.filter(status=status)
+    return render(
+        request,
+        "projects/milestone_list.html",
+        {
+            "milestones": milestones,
+            "filters": {"milestone": item_id, "project": project_id, "status": status},
+            "milestone_items": TemplateMilestone.objects.for_team(team).select_related("template"),
+            "projects": Project.objects.for_team(team).filter(archived=False),
+            "statuses": Milestone.Status.choices,
+            "phases": lists.labels(team, ListOption.Kind.MILESTONE_PHASE),
+        },
+    )

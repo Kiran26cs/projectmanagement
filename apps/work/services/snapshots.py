@@ -17,6 +17,8 @@ from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
+from apps.tenancy import lists
+
 from ..models import DailySnapshot, WorkItem
 
 Status = WorkItem.Status
@@ -184,7 +186,7 @@ def snapshot_all_projects() -> int:
     count = 0
     projects = (
         Project.objects.filter(archived=False)
-        .exclude(status__in=[Project.Status.DONE, Project.Status.CANCELLED])
+        .exclude(lists.closed_status_q())
         .select_related("team")
     )
     for project in projects:

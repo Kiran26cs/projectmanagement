@@ -132,3 +132,40 @@ class Holiday(TeamOwnedModel):
 
     def __str__(self):
         return f"{self.date} {self.name}"
+
+
+class ReviewNote(TeamOwnedModel):
+    """A private, dated note about a person for performance reviews (Lead and above only)."""
+
+    class Category(models.TextChoices):
+        GENERAL = "general", "General"
+        STRENGTH = "strength", "Strength"
+        GROWTH = "growth", "Growth area"
+        KUDOS = "kudos", "Kudos"
+        CONCERN = "concern", "Concern"
+        GOAL = "goal", "Goal"
+
+    class Rating(models.IntegerChoices):
+        NEEDS_IMPROVEMENT = 1, "1 - Needs improvement"
+        BELOW = 2, "2 - Below expectations"
+        MEETS = 3, "3 - Meets expectations"
+        EXCEEDS = 4, "4 - Exceeds expectations"
+        OUTSTANDING = 5, "5 - Outstanding"
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="review_notes")
+    date = models.DateField(help_text="When this happened or was observed")
+    category = models.CharField(max_length=10, choices=Category.choices, default=Category.GENERAL)
+    rating = models.PositiveSmallIntegerField(choices=Rating.choices, null=True, blank=True)
+    text = models.TextField(max_length=4000)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+    def __str__(self):
+        return f"{self.person} {self.date} {self.get_category_display()}"

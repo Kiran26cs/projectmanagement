@@ -12,6 +12,29 @@
     <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.counts.done }}</span> <span class="text-body-secondary"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span></div></div>
     <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ overview.blocked|length }}</span> <span class="text-body-secondary"><i class="bi bi-slash-circle" aria-hidden="true"></i> Blocked</span></div></div>
   </div>
+  <style>
+    .status-bar { --c-todo: #6b6a66; --c-in_progress: #1f6bc4; --c-done: #1e7f4f; --c-blocked: #c0392b; }
+    .status-bar .seg-todo { background: var(--c-todo); } .status-bar .seg-in_progress { background: var(--c-in_progress); }
+    .status-bar .seg-done { background: var(--c-done); } .status-bar .seg-blocked { background: var(--c-blocked); }
+    .status-bar .swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; vertical-align: -1px; }
+  </style>
+  <div class="status-bar card card-body mb-3">
+    <h3 class="h6" id="status-bar-title">Items by status</h3>
+    <div class="progress-stacked" style="height: 1.75rem" role="img" aria-labelledby="status-bar-title"
+         aria-label="{% for s in overview.status_bar %}{{ s.label }} {{ s.count }} ({{ s.percent }}%){% if not forloop.last %}, {% endif %}{% endfor %}">
+      {% for s in overview.status_bar %}{% if s.count %}
+      <div class="progress" style="width: {{ s.percent }}%" title="{{ s.label }}: {{ s.count }} ({{ s.percent }}%)">
+        <div class="progress-bar seg-{{ s.key }}">{% if s.percent >= 8 %}{{ s.percent }}%{% endif %}</div>
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+    <ul class="list-inline small mb-0 mt-2">
+      {% for s in overview.status_bar %}
+      <li class="list-inline-item me-3"><span class="swatch seg-{{ s.key }}" aria-hidden="true"></span> {{ s.label }}: <strong>{{ s.count }}</strong> ({{ s.percent }}%)</li>
+      {% endfor %}
+    </ul>
+    <div class="small text-body-secondary mt-1">Blocked items are open items that are flagged, so they are not also counted under To do or In progress. Cancelled items are excluded.</div>
+  </div>
   {% endif %}
 
   {% if overview.has_burnup %}

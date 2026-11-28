@@ -35,6 +35,7 @@
       if (e.detail.xhr.status === 422) { e.detail.shouldSwap = true; e.detail.isError = false; }
     });
   </script>
+  <script src="{% static 'js/project-scoped-selects.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

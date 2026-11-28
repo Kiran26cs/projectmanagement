@@ -1,4 +1,4 @@
-{% if rows %}
+{% load list_options %}{% if rows %}
 <div class="table-responsive">
   <table class="table align-middle">
     <thead><tr><th>Project</th><th>Status</th><th>Priority</th><th>Owner</th><th>Target date</th><th>Next milestone</th></tr></thead>
@@ -11,7 +11,7 @@
           {{ p.name }}
           {% if p.archived %}<span class="badge text-bg-secondary"><i class="bi bi-archive" aria-hidden="true"></i> Archived</span>{% endif %}
         </td>
-        <td>{% include "projects/_status_badge.html" with status=p.status label=p.get_status_display %}</td>
+        <td>{% include "projects/_status_badge.html" with status=p.status %}</td>
         <td>{{ p.get_priority_display }}</td>
         <td>{{ p.owner.email|default:"—" }}</td>
         <td>{{ p.target_date|date:"j M Y"|default:"—" }}</td>

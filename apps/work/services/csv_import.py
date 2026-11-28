@@ -17,6 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.people.models import Person
+from apps.tenancy import lists
 
 from ..models import ImportJob, Sprint, WorkItem
 from . import status as status_service
@@ -200,15 +201,20 @@ def guess_status(text: str) -> tuple[str, bool]:
     return Status.TODO, False
 
 
-def normalize_type(text: str) -> str:
-    key = text.lower()
-    if "bug" in key or "defect" in key:
-        return WorkItem.Type.BUG
-    if "epic" in key:
-        return WorkItem.Type.EPIC
-    if "story" in key:
-        return WorkItem.Type.STORY
-    return WorkItem.Type.TASK
+def normalize_type(text: str, types: list[tuple[str, str]]) -> str:
+    """Map a source type to one of the team's active types: an exact key or label match first,
+    then keyword guesses (bug, epic, story), then Task, then the first type in the list."""
+    key = text.strip().lower()
+    for type_key, label in types:
+        if key and key in (type_key.lower(), label.lower()):
+            return type_key
+    available = {type_key for type_key, _label in types}
+    for word, default in (("bug", "bug"), ("defect", "bug"), ("epic", "epic"), ("story", "story")):
+        if word in key and default in available:
+            return default
+    if WorkItem.Type.TASK in available:
+        return WorkItem.Type.TASK
+    return types[0][0] if types else WorkItem.Type.TASK
 
 
 def parse_datetime(text: str, dayfirst: bool) -> datetime:
@@ -280,7 +286,7 @@ def _cell(cells: list[str], mapping: dict, name: str) -> str:
     return cells[index].strip()
 
 
-def _parse_row(cells, mapping, options, seen_ids) -> tuple[ParsedRow | None, list[str]]:
+def _parse_row(cells, mapping, options, seen_ids, types) -> tuple[ParsedRow | None, list[str]]:
     errors = []
     dayfirst = bool(options.get("dayfirst"))
     overrides = options.get("status_overrides", {})
@@ -330,7 +336,7 @@ def _parse_row(cells, mapping, options, seen_ids) -> tuple[ParsedRow | None, lis
         ParsedRow(
             external_id=external_id,
             title=title,
-            type=normalize_type(_cell(cells, mapping, "type")),
+            type=normalize_type(_cell(cells, mapping, "type"), types),
             status=status,
             source_status=source_status[:100],
             assignee_name=_cell(cells, mapping, "assignee"),
@@ -395,6 +401,7 @@ def plan_import(job: ImportJob) -> Plan:
     }
     people = _people_lookup(team)
     sprints = {s.name.lower(): s for s in Sprint.objects.for_team(team).filter(project=project)}
+    types = lists.choices(team, lists.Kind.WORK_ITEM_TYPE)
 
     plan = Plan()
     seen_ids: dict[str, int] = {}
@@ -402,7 +409,7 @@ def plan_import(job: ImportJob) -> Plan:
     parent_refs: list[tuple[int, str]] = []
 
     for number, cells in rows:
-        parsed, errors = _parse_row(cells, mapping, options, seen_ids)
+        parsed, errors = _parse_row(cells, mapping, options, seen_ids, types)
         if errors:
             plan.results.append(RowResult(number, errors, "error"))
             continue
@@ -577,6 +584,17 @@ def apply_import(job: ImportJob, user=None) -> ImportJob:
 
     backfill_snapshots(project)
     return job
+
+
+TEMPLATE_CSV = (
+    "Issue key,Summary,Issue type,Status,Assignee,Story points,"
+    "Created,Started,Resolved,Flagged,Parent,Sprint\n"
+    "PRJ-1,Example epic,Epic,In Progress,,,2026-10-01,2026-10-01,,,,\n"
+    "PRJ-2,Example story,Story,In Progress,Jane Doe,8,2026-10-01,2026-10-05,,,PRJ-1,Sprint 1\n"
+    "PRJ-3,Example task,Task,To Do,Jane Doe,3,2026-10-02,,,,PRJ-2,Sprint 1\n"
+    "PRJ-4,Example bug,Bug,Done,,2,2026-10-01,2026-10-03,2026-10-08,,PRJ-1,Sprint 1\n"
+    "PRJ-5,Example blocked story,Story,To Do,,5,2026-10-03,,,Yes,PRJ-1,Sprint 2\n"
+)
 
 
 def errors_as_csv(job: ImportJob) -> str:

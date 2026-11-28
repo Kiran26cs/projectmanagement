@@ -19,7 +19,10 @@
     <label class="form-label" for="file">CSV file (up to 5 MB, 5,000 rows)</label>
     <input class="form-control" type="file" id="file" name="file" accept=".csv,text/csv" required>
   </div>
-  <div class="col-12"><button class="btn btn-primary" type="submit">Upload and map columns</button></div>
+  <div class="col-12">
+    <button class="btn btn-primary" type="submit">Upload and map columns</button>
+    <a class="btn btn-outline-secondary ms-2" href="{% url 'work:import_template' %}"><i class="bi bi-download" aria-hidden="true"></i> Download template</a>
+  </div>
 </form>
 
 <h2 class="h5">Recent imports</h2>

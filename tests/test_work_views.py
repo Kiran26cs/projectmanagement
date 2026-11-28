@@ -37,6 +37,26 @@ def test_create_item_via_form_gets_initial_transition(login, owner_a, project):
     assert created.transitions.count() == 1
 
 
+def test_item_form_only_offers_milestones_and_sprints_of_the_chosen_project(
+    login, owner_a, team_a, project
+):
+    other = Project.objects.create(team=team_a, name="Other", key="OTH")
+    today = timezone.localdate()
+    Milestone.objects.create(team=team_a, project=project, name="Mine-M", due_date=today)
+    Milestone.objects.create(team=team_a, project=other, name="Theirs-M", due_date=today)
+    Sprint.objects.create(team=team_a, project=project, name="Mine-S")
+    Sprint.objects.create(team=team_a, project=other, name="Theirs-S")
+    client = login(owner_a)
+
+    scoped = client.get(reverse("work:item_create"), {"project": project.pk}).content.decode()
+    assert "Mine-M" in scoped and "Mine-S" in scoped
+    assert "Theirs-M" not in scoped and "Theirs-S" not in scoped
+
+    # No project chosen yet: everything is listed, tagged so the page can narrow it down.
+    unscoped = client.get(reverse("work:item_create")).content.decode()
+    assert "Theirs-M" in unscoped and f'data-project="{other.pk}"' in unscoped
+
+
 def test_item_form_rejects_milestone_from_another_project(login, owner_a, team_a, project):
     other = Project.objects.create(team=team_a, name="Other", key="OTH")
     milestone = Milestone.objects.create(
@@ -204,6 +224,33 @@ def test_project_overview_shows_counts_blocked_aging_and_chart(login, owner_a, p
     assert 'id="burnup-data"' in html and "plotly" in html and "burnup.js" in html
     data = snapshots.burnup_series(project)[-1]
     assert (data.total_scope, data.done, data.blocked) == (3, 1, 1)
+
+
+def test_status_bar_splits_blocked_out_and_percentages_total_100(project):
+    from apps.work.services.overview import project_overview, status_breakdown
+
+    item(project, "Waiting", S.TODO)
+    item(project, "Waiting too", S.TODO)
+    stuck = item(project, "Stuck", S.IN_PROGRESS)
+    svc.set_blocked(stuck, True, "Vendor delay")
+    item(project, "Shipped", S.DONE)
+    bar = {s["key"]: s for s in project_overview(project)["status_bar"]}
+    assert {k: s["count"] for k, s in bar.items()} == {
+        "todo": 2,
+        "in_progress": 0,
+        "done": 1,
+        "blocked": 1,
+    }
+    assert bar["todo"]["percent"] == 50 and bar["blocked"]["percent"] == 25
+    assert sum(s["percent"] for s in status_breakdown(1, 1, 1, 0)) == 100
+    assert status_breakdown(0, 0, 0, 0) == []
+
+
+def test_status_bar_shown_on_project_page(login, owner_a, project):
+    item(project, "Waiting", S.TODO)
+    item(project, "Shipped", S.DONE)
+    html = login(owner_a).get(reverse("projects:detail", args=[project.pk])).content.decode()
+    assert "Items by status" in html and "To do: <strong>1</strong> (50%)" in html
 
 
 def test_project_without_work_shows_empty_state_and_no_chart_script(login, owner_a, project):

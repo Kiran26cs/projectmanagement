@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Members · Delivery Tool{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Members and invites</h1>
+<h1 class="h3 mb-3">Settings</h1>
+{% include "tenancy/_settings_tabs.html" with active="members" %}
 <div id="members-panel">
   {% include "tenancy/partials/members_panel.html" %}
 </div>

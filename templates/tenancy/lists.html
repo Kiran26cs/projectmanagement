@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Lists · Delivery Tool{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Settings</h1>
+{% include "tenancy/_settings_tabs.html" with active="lists" %}
+<p class="text-body-secondary">Rename, reorder, add or archive the values offered in dropdowns. Archived values stay on existing records but are no longer offered for new ones. A value that nothing uses can be deleted. Work item statuses (to do, in progress, done, cancelled) are fixed because reports depend on them.</p>
+
+{% for section in sections %}
+<section class="mb-5" aria-labelledby="list-{{ section.kind }}">
+  <div class="d-flex justify-content-between align-items-center mb-1">
+    <h2 class="h5 mb-0" id="list-{{ section.kind }}">{{ section.title }}</h2>
+    {% if can_manage %}<button class="btn btn-sm btn-primary" hx-get="{% url 'tenancy:list_option_create' section.kind %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add</button>{% endif %}
+  </div>
+  <p class="small text-body-secondary">{{ section.hint }}</p>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th scope="col">Name</th>{% if section.has_behavior %}<th scope="col">Counts as</th>{% endif %}<th scope="col">In use</th>{% if can_manage %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+      {% for row in section.rows %}{% with o=row.option %}
+        <tr{% if o.archived %} class="text-body-secondary"{% endif %}>
+          <td>{{ o.label }}{% if o.archived %} <span class="badge text-bg-secondary">Archived</span>{% endif %}</td>
+          {% if section.has_behavior %}<td>{{ o.get_behavior_display }}</td>{% endif %}
+          <td>{{ row.in_use }}</td>
+          {% if can_manage %}
+          <td class="text-end text-nowrap">
+            {% if not o.archived %}
+            <form class="d-inline" hx-post="{% url 'tenancy:list_option_move' o.pk 'up' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Move {{ o.label }} up"{% if row.first %} disabled{% endif %}><i class="bi bi-arrow-up" aria-hidden="true"></i></button></form>
+            <form class="d-inline" hx-post="{% url 'tenancy:list_option_move' o.pk 'down' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Move {{ o.label }} down"{% if row.last %} disabled{% endif %}><i class="bi bi-arrow-down" aria-hidden="true"></i></button></form>
+            <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'tenancy:list_option_edit' o.pk %}" hx-target="#modal-content">Edit</button>
+            {% endif %}
+            {% if o.archived %}
+            <form class="d-inline" hx-post="{% url 'tenancy:list_option_archive' o.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Restore</button></form>
+            {% elif not row.only_active %}
+            <form class="d-inline" hx-post="{% url 'tenancy:list_option_archive' o.pk %}" hx-confirm="Archive {{ o.label }}? Existing records keep it, but it will no longer be offered.">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Archive</button></form>
+            {% endif %}
+            {% if not row.in_use and not row.only_active %}
+            <form class="d-inline" hx-post="{% url 'tenancy:list_option_delete' o.pk %}" hx-confirm="Delete {{ o.label }}?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

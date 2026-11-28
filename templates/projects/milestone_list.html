@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Milestones · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Projects</a></li><li class="breadcrumb-item active" aria-current="page">Milestones</li></ol></nav>
+<h1 class="h3 mb-3">Milestones across projects</h1>
+
+<form class="row g-2 mb-3" method="get" action="{% url 'projects:milestone_list' %}">
+  <div class="col-12 col-md-4">
+    <label class="visually-hidden" for="f-milestone">Milestone</label>
+    <select class="form-select" id="f-milestone" name="milestone" onchange="this.form.submit()">
+      <option value="">Any milestone</option>
+      {% regroup milestone_items by template as groups %}
+      {% for group in groups %}<optgroup label="{{ group.grouper.name }}">
+        {% for m in group.list %}<option value="{{ m.pk }}"{% if filters.milestone == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-project">Project</label>
+    <select class="form-select" id="f-project" name="project" onchange="this.form.submit()">
+      <option value="">All projects</option>
+      {% for p in projects %}<option value="{{ p.pk }}"{% if filters.project == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.key }} {{ p.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-status">Status</label>
+    <select class="form-select" id="f-status" name="status" onchange="this.form.submit()">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+
+{% if milestones %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th scope="col">Project</th><th scope="col">Milestone</th><th scope="col">Phase</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for m in milestones %}
+      <tr>
+        <td><a class="text-decoration-none fw-semibold" href="{% url 'projects:detail' m.project_id %}">{{ m.project.key }}</a></td>
+        <td>{{ m.name }}</td>
+        <td>{% for key, label in phases.items %}{% if key == m.phase %}{{ label }}{% endif %}{% endfor %}</td>
+        <td>{{ m.due_date|date:"j M Y" }}
+          {% if m.is_overdue %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Overdue</span>{% endif %}</td>
+        <td>{% if m.status == "done" %}<span class="badge text-bg-success">Done</span>{% else %}<span class="badge text-bg-light border">Pending</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">No milestones match.</p>
+{% endif %}
+{% endblock %}

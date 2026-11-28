@@ -1,0 +1,15 @@
+{# One review note. Needs `n`; `show_actions` adds edit/delete for the author or an owner. #}
+<div class="border rounded p-3 mb-2">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <div>
+      <span class="badge text-bg-light border">{{ n.get_category_display }}</span>
+      {% if n.rating %}<span class="badge text-bg-secondary">{{ n.get_rating_display }}</span>{% endif %}
+      <span class="small text-body-secondary ms-1">{{ n.date|date:"j M Y" }}{% if n.author %} · {{ n.author.email }}{% endif %}</span>
+    </div>
+    {% if show_actions and n.can_change %}<span class="text-nowrap d-print-none">
+      <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'people:note_edit' n.pk %}" hx-target="#modal-content">Edit</button>
+      <form class="d-inline" hx-post="{% url 'people:note_delete' n.pk %}" hx-confirm="Delete this note?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form>
+    </span>{% endif %}
+  </div>
+  <p class="mb-0 mt-2" style="white-space: pre-line">{{ n.text }}</p>
+</div>

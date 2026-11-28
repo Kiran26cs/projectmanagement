@@ -130,3 +130,41 @@ class TeamOwnedModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class ListOption(TeamOwnedModel):
+    """One value in a team-editable list (work item types, milestone phases, project statuses).
+
+    `key` is what records store and never changes; `label` is what people see and can be renamed.
+    Values are archived rather than removed so existing records keep a meaningful label.
+    """
+
+    class Kind(models.TextChoices):
+        WORK_ITEM_TYPE = "work_item_type", "Work item types"
+        MILESTONE_PHASE = "milestone_phase", "Milestone phases"
+        PROJECT_STATUS = "project_status", "Project statuses"
+
+    class Behavior(models.TextChoices):
+        """What a project status counts as, so reports and badges keep working when renamed."""
+
+        NOT_STARTED = "not_started", "Not started"
+        IN_PROGRESS = "in_progress", "In progress"
+        ON_HOLD = "on_hold", "On hold"
+        FINISHED = "finished", "Finished"
+        CANCELLED = "cancelled", "Cancelled"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    key = models.CharField(max_length=40)
+    label = models.CharField(max_length=60)
+    behavior = models.CharField(max_length=12, choices=Behavior.choices, blank=True)
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["kind", "position", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["team", "kind", "key"], name="tenancy_listoption_uniq")
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}: {self.label}"

@@ -57,7 +57,7 @@ class WorkItem(TeamOwnedModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="work_items")
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.MANUAL)
     external_id = models.CharField(max_length=100, blank=True)
-    type = models.CharField(max_length=10, choices=Type.choices, default=Type.TASK)
+    type = models.CharField(max_length=40, default=Type.TASK)  # a ListOption key
     title = models.CharField(max_length=300)
     assignee = models.ForeignKey(
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="work_items"

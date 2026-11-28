@@ -1,0 +1,20 @@
+{# Delivery stats for one person over a period. Needs `stats`. #}
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ stats.done }}</span> <span class="text-body-secondary">items done</span></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ stats.done_points|floatformat:"-2" }}</span> <span class="text-body-secondary">points done</span></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{% if stats.avg_cycle_days is None %}–{% else %}{{ stats.avg_cycle_days }}{% endif %}</span> <span class="text-body-secondary">avg cycle days</span></div></div>
+  <div class="col-6 col-md-3"><div class="border rounded p-2"><span class="fs-4">{{ stats.blocked_now }}</span> <span class="text-body-secondary">blocked now</span></div></div>
+</div>
+<p class="small text-body-secondary mb-2">
+  Open now: {{ stats.open_todo }} to do, {{ stats.open_in_progress }} in progress.
+  {% if stats.done %}Cycle time uses {{ stats.cycle_measured }} of {{ stats.done }} done item{{ stats.done|pluralize }} (the rest have no start date).
+  {% if stats.done_without_estimate %}{{ stats.done_without_estimate }} done item{{ stats.done_without_estimate|pluralize }} had no estimate.{% endif %}{% endif %}
+</p>
+{% if stats.by_project %}
+<table class="table table-sm">
+  <thead><tr><th scope="col">Project</th><th scope="col">Items done</th><th scope="col">Points done</th></tr></thead>
+  <tbody>
+  {% for row in stats.by_project %}<tr><td>{{ row.key }} {{ row.name }}</td><td>{{ row.done }}</td><td>{{ row.points|floatformat:"-2" }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="text-body-secondary">No items completed in this period.</p>{% endif %}

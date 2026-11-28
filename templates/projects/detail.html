@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load list_options %}
 {% block title %}{{ project.key }} · Delivery Tool{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'projects:list' %}">Projects</a></li><li class="breadcrumb-item active" aria-current="page">{{ project.key }}</li></ol></nav>
@@ -6,7 +7,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
     <h1 class="h3 mb-1">{{ project.key }} {{ project.name }}</h1>
-    {% include "projects/_status_badge.html" with status=project.status label=project.get_status_display %}
+    {% include "projects/_status_badge.html" with status=project.status %}
     <span class="badge text-bg-light border">{{ project.get_priority_display }} priority</span>
     {% if project.archived %}<span class="badge text-bg-secondary"><i class="bi bi-archive" aria-hidden="true"></i> Archived</span>{% endif %}
   </div>
@@ -41,7 +42,7 @@
     {% for m in milestones %}
       <tr>
         <td>{{ m.name }}</td>
-        <td>{{ m.get_phase_display|default:"—" }}</td>
+        <td>{% option_label 'milestone_phase' m.phase as phase_label %}{{ phase_label|default:"—" }}</td>
         <td>{{ m.due_date|date:"j M Y" }}</td>
         <td>
           {% if m.status == "done" %}<span class="badge text-bg-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span>

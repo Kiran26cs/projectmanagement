@@ -1,8 +1,9 @@
 from django import forms
+from django.utils import timezone
 
 from apps.tenancy.crud import TeamForm, TeamModelForm, date_input
 
-from .models import Allocation, Holiday, Leave, Person, PersonSkill, Skill
+from .models import Allocation, Holiday, Leave, Person, PersonSkill, ReviewNote, Skill
 
 
 class PersonForm(TeamModelForm):
@@ -58,3 +59,15 @@ class PersonSkillForm(TeamForm):
             skill=skill,
             defaults={"level": int(self.cleaned_data["level"])},
         )
+
+
+class ReviewNoteForm(TeamModelForm):
+    class Meta:
+        model = ReviewNote
+        fields = ["date", "category", "rating", "text"]
+        widgets = {"date": date_input(), "text": forms.Textarea(attrs={"rows": 5})}
+
+    def __init__(self, *args, team, **kwargs):
+        super().__init__(*args, team=team, **kwargs)
+        if not self.instance.pk:
+            self.fields["date"].initial = timezone.localdate()

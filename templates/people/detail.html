@@ -92,4 +92,30 @@
     </span>
   {% empty %}<p class="text-body-secondary">No skills recorded.</p>{% endfor %}
 </section>
+
+{% if can_review %}
+<section class="mb-4" aria-labelledby="pf-h">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h2 class="h5 mb-0" id="pf-h">Delivery stats <span class="badge text-bg-light border fw-normal"><i class="bi bi-lock" aria-hidden="true"></i> Leads and owners only</span></h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'people:review' person.pk %}?start={{ period_start|date:'Y-m-d' }}&end={{ period_end|date:'Y-m-d' }}"><i class="bi bi-printer" aria-hidden="true"></i> Review summary / export</a>
+  </div>
+  <form class="row g-2 align-items-end mb-3" method="get">
+    <div class="col-auto"><label class="form-label small mb-0" for="start">From</label><input class="form-control form-control-sm" type="date" id="start" name="start" value="{{ period_start|date:'Y-m-d' }}"></div>
+    <div class="col-auto"><label class="form-label small mb-0" for="end">To</label><input class="form-control form-control-sm" type="date" id="end" name="end" value="{{ period_end|date:'Y-m-d' }}"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-primary" type="submit">Update</button></div>
+  </form>
+  {% include "people/_perf_stats.html" %}
+  <p class="small text-body-secondary mb-0">Use these as conversation inputs, not a score: estimates are subjective and the numbers depend on how well statuses are kept up to date.</p>
+</section>
+
+<section class="mb-4" aria-labelledby="rv-h">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0" id="rv-h">Review notes <span class="badge text-bg-light border fw-normal"><i class="bi bi-lock" aria-hidden="true"></i> Leads and owners only</span></h2>
+    <button class="btn btn-sm btn-primary" hx-get="{% url 'people:note_create' person.pk %}" hx-target="#modal-content"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add note</button>
+  </div>
+  {% for n in review_notes %}
+    {% include "people/_review_note.html" with show_actions=True %}
+  {% empty %}<p class="text-body-secondary">No review notes yet.</p>{% endfor %}
+</section>
+{% endif %}
 {% endblock %}

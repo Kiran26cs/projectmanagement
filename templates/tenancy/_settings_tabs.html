@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs mb-3" aria-label="Settings sections">
+  <li class="nav-item"><a class="nav-link{% if active == 'members' %} active{% endif %}" href="{% url 'tenancy:members' %}"{% if active == 'members' %} aria-current="page"{% endif %}>Members</a></li>
+  <li class="nav-item"><a class="nav-link{% if active == 'lists' %} active{% endif %}" href="{% url 'tenancy:lists' %}"{% if active == 'lists' %} aria-current="page"{% endif %}>Lists</a></li>
+  <li class="nav-item"><a class="nav-link{% if active == 'mtemplates' %} active{% endif %}" href="{% url 'mtemplates:list' %}"{% if active == 'mtemplates' %} aria-current="page"{% endif %}>Milestone templates</a></li>
+</ul>

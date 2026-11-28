@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}To-dos · Delivery Tool{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">To-dos</h1>
+  {% if can_edit %}
+  <button class="btn btn-primary" hx-get="{% url 'todos:create' %}" hx-target="#modal-content">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> New to-do
+  </button>
+  {% endif %}
+</div>
+
+<form id="todo-filters" class="row g-2 mb-3" hx-get="{% url 'todos:list' %}" hx-target="#todo-list"
+      hx-trigger="input changed delay:300ms from:#f-q, change from:#f-status, change from:#f-project, change from:#f-assignee" hx-push-url="true">
+  <div class="col-12 col-md-3">
+    <label class="visually-hidden" for="f-q">Search</label>
+    <input class="form-control" id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="Search title">
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-status">Status</label>
+    <select class="form-select" id="f-status" name="status">
+      <option value="open"{% if filters.status == "open" %} selected{% endif %}>Open</option>
+      <option value="done"{% if filters.status == "done" %} selected{% endif %}>Done</option>
+      <option value="all"{% if filters.status == "all" %} selected{% endif %}>All</option>
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-project">Project</label>
+    <select class="form-select" id="f-project" name="project">
+      <option value="">All projects</option>
+      {% for p in projects %}<option value="{{ p.pk }}"{% if filters.project == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.key }} {{ p.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="visually-hidden" for="f-assignee">Assignee</label>
+    <select class="form-select" id="f-assignee" name="assignee">
+      <option value="">Anyone</option>
+      <option value="none"{% if filters.assignee == "none" %} selected{% endif %}>Unassigned</option>
+      {% for person in people %}<option value="{{ person.pk }}"{% if filters.assignee == person.pk|stringformat:"s" %} selected{% endif %}>{{ person.name }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+
+<div id="todo-list">{% include "todos/_list.html" %}</div>
+{% endblock %}

@@ -45,6 +45,16 @@
       {% for p in people %}<option value="{{ p.pk }}"{% if filters.assignee == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
     </select>
   </div>
+  <div class="col-12 col-md-3">
+    <label class="visually-hidden" for="f-milestone">Milestone</label>
+    <select class="form-select" id="f-milestone" name="milestone">
+      <option value="">Any milestone</option>
+      {% regroup milestone_items by template as groups %}
+      {% for group in groups %}<optgroup label="{{ group.grouper.name }}">
+        {% for m in group.list %}<option value="{{ m.pk }}"{% if filters.milestone == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+  </div>
   <div class="col-12 col-md-2 d-flex align-items-center gap-3">
     <div class="form-check"><input class="form-check-input" type="checkbox" id="f-blocked" name="blocked" value="1"{% if filters.blocked %} checked{% endif %}><label class="form-check-label" for="f-blocked">Blocked</label></div>
     <div class="form-check"><input class="form-check-input" type="checkbox" id="f-age" name="sort" value="age"{% if filters.sort == "age" %} checked{% endif %}><label class="form-check-label" for="f-age">Oldest first</label></div>

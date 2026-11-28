@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.projects",
     "apps.people",
     "apps.work",
+    "apps.todos"
 ]
 
 MIDDLEWARE = [

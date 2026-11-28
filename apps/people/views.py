@@ -1,4 +1,9 @@
+import csv
+from datetime import date
+
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -8,9 +13,17 @@ from apps.tenancy.crud import modal_form, refresh_response
 from apps.tenancy.models import Role
 from apps.tenancy.permissions import team_role_required
 
-from .forms import AllocationForm, HolidayForm, LeaveForm, PersonForm, PersonSkillForm
-from .models import Allocation, Holiday, Leave, Person, PersonSkill
+from .forms import (
+    AllocationForm,
+    HolidayForm,
+    LeaveForm,
+    PersonForm,
+    PersonSkillForm,
+    ReviewNoteForm,
+)
+from .models import Allocation, Holiday, Leave, Person, PersonSkill, ReviewNote
 from .services.capacity import capacity_for_team
+from .services.performance import current_quarter_start, person_stats
 
 
 def _person(request, pk):
@@ -19,6 +32,27 @@ def _person(request, pk):
 
 def _can_edit(request):
     return request.membership.has_role(Role.LEAD)
+
+
+def _period(request) -> tuple[date, date]:
+    """Review period from ?start=&end=, defaulting to the quarter so far."""
+    today = timezone.localdate()
+    parsed = []
+    for name, default in (("start", current_quarter_start(today)), ("end", today)):
+        try:
+            parsed.append(date.fromisoformat(request.GET.get(name, "")))
+        except ValueError:
+            parsed.append(default)
+    start, end = parsed
+    return (start, end) if start <= end else (end, start)
+
+
+def _period_notes(request, person, start, end):
+    return (
+        ReviewNote.objects.for_team(request.team)
+        .filter(person=person, date__range=(start, end))
+        .select_related("author")
+    )
 
 
 @team_role_required(Role.VIEWER)
@@ -61,10 +95,27 @@ def person_detail(request, pk):
         p.id: p for p in Project.objects.for_team(request.team).filter(allocations__person=person)
     }
     today = timezone.localdate()
+    can_review = _can_edit(request)
+    review = {}
+    if can_review:
+        start, end = _period(request)
+        notes = list(
+            ReviewNote.objects.for_team(request.team).filter(person=person).select_related("author")
+        )
+        for note in notes:
+            note.can_change = _can_change_note(request, note)
+        review = {
+            "stats": person_stats(request.team, person, start, end),
+            "period_start": start,
+            "period_end": end,
+            "review_notes": notes,
+        }
     return render(
         request,
         "people/detail.html",
         {
+            **review,
+            "can_review": can_review,
             "person": person,
             "project_columns": [projects[pid] for pid in sorted(projects)],
             "week_rows": [
@@ -187,3 +238,110 @@ def holiday_edit(request, pk):
 def holiday_delete(request, pk):
     get_object_or_404(Holiday.objects.for_team(request.team), pk=pk).delete()
     return refresh_response()
+
+
+# ---------- performance review (Lead and above only) ----------
+
+
+def _can_change_note(request, note):
+    return note.author_id == request.user.pk or request.membership.has_role(Role.OWNER)
+
+
+@team_role_required(Role.LEAD)
+def review_note_create(request, pk):
+    person = _person(request, pk)
+    return modal_form(
+        request,
+        ReviewNoteForm,
+        instance=ReviewNote(person=person, author=request.user),
+        title=f"Review note for {person.name}",
+        submit_label="Add note",
+    )
+
+
+@team_role_required(Role.LEAD)
+def review_note_edit(request, pk):
+    note = get_object_or_404(ReviewNote.objects.for_team(request.team), pk=pk)
+    if not _can_change_note(request, note):
+        raise PermissionDenied
+    return modal_form(request, ReviewNoteForm, instance=note, title="Edit review note")
+
+
+@require_POST
+@team_role_required(Role.LEAD)
+def review_note_delete(request, pk):
+    note = get_object_or_404(ReviewNote.objects.for_team(request.team), pk=pk)
+    if not _can_change_note(request, note):
+        raise PermissionDenied
+    note.delete()
+    return refresh_response()
+
+
+@team_role_required(Role.LEAD)
+def person_review(request, pk):
+    """Printable summary: delivery stats and notes for the chosen period."""
+    person = _person(request, pk)
+    start, end = _period(request)
+    return render(
+        request,
+        "people/review.html",
+        {
+            "person": person,
+            "stats": person_stats(request.team, person, start, end),
+            "period_start": start,
+            "period_end": end,
+            "notes": _period_notes(request, person, start, end),
+        },
+    )
+
+
+def _safe_cell(value) -> str:
+    """Stop spreadsheet apps from running a cell that starts like a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@team_role_required(Role.LEAD)
+def person_review_csv(request, pk):
+    person = _person(request, pk)
+    start, end = _period(request)
+    stats = person_stats(request.team, person, start, end)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="review-{person.pk}-{start:%Y%m%d}-{end:%Y%m%d}.csv"'
+    )
+    response.write("﻿")  # BOM so Excel reads UTF-8
+    out = csv.writer(response)
+    out.writerow(["Review summary", _safe_cell(person.name), f"{start} to {end}"])
+    out.writerow([])
+    out.writerow(["Metric", "Value"])
+    cycle = "" if stats.avg_cycle_days is None else stats.avg_cycle_days
+    out.writerows(
+        [
+            ["Items done", stats.done],
+            ["Points done", stats.done_points],
+            ["Done items without an estimate", stats.done_without_estimate],
+            ["Average cycle time (days)", cycle],
+            ["Items measured for cycle time", stats.cycle_measured],
+            ["Open: to do (now)", stats.open_todo],
+            ["Open: in progress (now)", stats.open_in_progress],
+            ["Blocked (now)", stats.blocked_now],
+        ]
+    )
+    out.writerow([])
+    out.writerow(["Project", "Items done", "Points done"])
+    for row in stats.by_project:
+        out.writerow([row.key, row.done, row.points])
+    out.writerow([])
+    out.writerow(["Date", "Category", "Rating", "Author", "Note"])
+    for note in _period_notes(request, person, start, end).order_by("date", "id"):
+        out.writerow(
+            [
+                note.date,
+                note.get_category_display(),
+                note.rating or "",
+                _safe_cell(note.author.email if note.author else ""),
+                _safe_cell(note.text),
+            ]
+        )
+    return response

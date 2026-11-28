@@ -1,4 +1,4 @@
-{% if page.object_list %}
+{% load list_options %}{% if page.object_list %}
 <div class="table-responsive">
   <table class="table align-middle">
     <thead><tr><th>Key</th><th>Title</th><th>Type</th><th>Status</th><th>Assignee</th><th>Est.</th><th>Age</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
@@ -9,7 +9,7 @@
         <td>{{ item.title }}
           {% if item.is_blocked %}<span class="badge text-bg-danger" title="{{ item.blocked_reason }}"><i class="bi bi-slash-circle" aria-hidden="true"></i> Blocked{% if item.blocked_days is not None %} {{ item.blocked_days }}d{% endif %}</span>{% endif %}
         </td>
-        <td>{{ item.get_type_display }}</td>
+        <td>{% option_label 'work_item_type' item.type %}</td>
         <td>
           {% if item.current_status == "done" %}<span class="badge text-bg-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Done</span>
           {% elif item.current_status == "in_progress" %}<span class="badge text-bg-primary"><i class="bi bi-play-circle" aria-hidden="true"></i> In progress</span>

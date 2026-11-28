@@ -6,9 +6,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.people.models import Person
-from apps.projects.models import Project
+from apps.projects.models import Project, TemplateMilestone
+from apps.tenancy import lists
 from apps.tenancy.crud import modal_form, refresh_response
-from apps.tenancy.models import Role
+from apps.tenancy.models import ListOption, Role
 from apps.tenancy.permissions import team_role_required
 
 from .forms import BlockForm, SprintForm, WorkItemForm
@@ -44,6 +45,7 @@ def item_list(request):
     status = params.get("status", "open")
     type_ = params.get("type", "")
     assignee_id = params.get("assignee", "")
+    milestone_id = params.get("milestone", "")
     q = params.get("q", "").strip()
     blocked = params.get("blocked") == "1"
     sort = params.get("sort", "")
@@ -54,12 +56,15 @@ def item_list(request):
         items = items.filter(current_status__in=OPEN)
     elif status in WorkItem.Status.values:
         items = items.filter(current_status=status)
-    if type_ in WorkItem.Type.values:
+    if type_ in lists.labels(team, ListOption.Kind.WORK_ITEM_TYPE):
         items = items.filter(type=type_)
     if assignee_id.isdigit():
         items = items.filter(assignee_id=int(assignee_id))
     elif assignee_id == "none":
         items = items.filter(assignee__isnull=True)
+    if milestone_id.isdigit():
+        # The template milestone id is shared by every project's copy of that milestone.
+        items = items.filter(milestone__template_item_id=int(milestone_id))
     if blocked:
         items = items.filter(is_blocked=True)
     if q:
@@ -83,14 +88,16 @@ def item_list(request):
             "status": status,
             "type": type_,
             "assignee": assignee_id,
+            "milestone": milestone_id,
             "q": q,
             "blocked": blocked,
             "sort": sort,
         },
         "projects": Project.objects.for_team(team).filter(archived=False),
         "people": Person.objects.for_team(team).filter(is_active=True),
+        "milestone_items": TemplateMilestone.objects.for_team(team).select_related("template"),
         "statuses": WorkItem.Status.choices,
-        "types": WorkItem.Type.choices,
+        "types": lists.choices(team, ListOption.Kind.WORK_ITEM_TYPE, keep=type_),
         "can_edit": request.membership.has_role(Role.MEMBER),
         "can_import": request.membership.has_role(Role.LEAD),
     }
@@ -327,6 +334,13 @@ def import_confirm(request, pk):
 def import_result(request, pk):
     job = _job(request, pk)
     return render(request, "work/import_result.html", {"job": job})
+
+
+@team_role_required(Role.LEAD)
+def import_template(request):
+    response = HttpResponse(csv_import.TEMPLATE_CSV, content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="work-items-template.csv"'
+    return response
 
 
 @team_role_required(Role.LEAD)

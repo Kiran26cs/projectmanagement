@@ -282,3 +282,96 @@ def test_leave_end_before_start_rejected(login, owner_a, person):
         {"person": person.pk, "type": "annual", "start": "2026-02-10", "end": "2026-02-01"},
     )
     assert response.status_code == 422
+
+
+# ---------- milestone templates ----------
+
+
+def test_project_form_offers_blank_and_standard_templates_first(login, owner_a):
+    html = login(owner_a).get(reverse("projects:create"), **HX).content.decode()
+    assert "Start from template" in html
+    assert "Blank (no milestones)" in html and "Standard delivery (11 milestones)" in html
+    assert html.index("Start from template") < html.index("Name")
+
+
+def test_standard_template_adds_the_eleven_milestones_with_dates_up_to_target(
+    login, owner_a, team_a
+):
+    response = login(owner_a).post(
+        reverse("projects:create"),
+        {
+            "name": "Writer",
+            "key": "wr",
+            "status": "planned",
+            "priority": 3,
+            "start": "2026-11-02",
+            "target_date": "2027-01-18",
+            "template": "standard",
+        },
+        **HX,
+    )
+    assert response.status_code == 204
+    milestones = list(Milestone.objects.filter(project__key="WR"))
+    assert [m.name for m in milestones] == [
+        "Design - development",
+        "Design - review",
+        "Design - completion",
+        "Build - backend",
+        "Build - UI",
+        "QA - test case prep",
+        "QA - test case execution",
+        "Performance test",
+        "Release checklist prep",
+        "Pre-release migrations",
+        "Release migration",
+    ]
+    dates = [m.due_date for m in milestones]
+    assert dates == sorted(dates) and str(dates[-1]) == "2027-01-18"
+    assert dates[0] > date(2026, 11, 2)
+    assert all(m.team == team_a for m in milestones)
+
+
+@pytest.mark.parametrize("extra", [{"template": "blank"}, {}])
+def test_blank_template_or_none_adds_no_milestones(login, owner_a, extra):
+    response = login(owner_a).post(
+        reverse("projects:create"),
+        {"name": "Plain", "key": "pl", "status": "planned", "priority": 3, **extra},
+        **HX,
+    )
+    assert response.status_code == 204
+    assert Project.objects.count() == 1 and Milestone.objects.count() == 0
+
+
+def test_template_milestones_can_be_deleted_and_edit_form_has_no_template(login, owner_a):
+    client = login(owner_a)
+    client.post(
+        reverse("projects:create"),
+        {"name": "W", "key": "w", "status": "planned", "priority": 3, "template": "standard"},
+        **HX,
+    )
+    project = Project.objects.get()
+    assert Milestone.objects.count() == 11
+    first = Milestone.objects.first()
+    assert client.post(reverse("projects:milestone_delete", args=[first.pk])).status_code == 204
+    assert Milestone.objects.count() == 10
+    edit = client.get(reverse("projects:edit", args=[project.pk]), **HX).content.decode()
+    assert "Start from template" not in edit
+
+
+def test_unknown_template_is_rejected(login, owner_a):
+    response = login(owner_a).post(
+        reverse("projects:create"),
+        {"name": "W", "key": "w", "status": "planned", "priority": 3, "template": "nope"},
+    )
+    assert response.status_code == 422 and not Project.objects.exists()
+
+
+def test_due_dates_without_a_target_are_a_week_apart():
+    from apps.projects.milestone_templates import due_dates
+
+    assert due_dates(3, date(2026, 1, 1), None) == [
+        date(2026, 1, 8),
+        date(2026, 1, 15),
+        date(2026, 1, 22),
+    ]
+    assert due_dates(0, None, None) == []

@@ -2,12 +2,58 @@
 {% block title %}Dashboard · Delivery Tool{% endblock %}
 {% block content %}
 <h1 class="h3 mb-3">Dashboard</h1>
-<div class="alert alert-info" role="status">
-  <i class="bi bi-info-circle" aria-hidden="true"></i>
-  Phase 0 skeleton is running. Projects, forecasts and risks arrive in later phases.
+
+{% if cards %}
+<p class="text-body-secondary">
+  {{ summary.projects }} active project{{ summary.projects|pluralize }} ·
+  {{ summary.open_items }} open item{{ summary.open_items|pluralize }} ·
+  {% if summary.blocked %}<span class="text-danger fw-semibold">{{ summary.blocked }} blocked</span>{% else %}nothing blocked{% endif %}
+</p>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+  {% for card in cards %}
+  <div class="col">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h2 class="h5 mb-0">
+            <a class="text-decoration-none" href="{% url 'projects:detail' card.project.pk %}">{{ card.project.key }} · {{ card.project.name }}</a>
+          </h2>
+          {% include "projects/_status_badge.html" with status=card.project.status %}
+        </div>
+
+        {% if card.total %}
+        <div class="progress mb-1" role="progressbar" aria-label="Items done in {{ card.project.name }}" aria-valuenow="{{ card.percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-bar bg-success" style="width: {{ card.percent }}%"></div>
+        </div>
+        <div class="small text-body-secondary mb-2">{{ card.done }} of {{ card.total }} done · {{ card.percent }}%</div>
+        {% else %}
+        <div class="small text-body-secondary mb-2">No work items yet.</div>
+        {% endif %}
+
+        {% if card.blocked %}
+        <div class="small text-danger mb-2"><i class="bi bi-slash-circle" aria-hidden="true"></i> {{ card.blocked }} blocked</div>
+        {% endif %}
+
+        <div class="small">
+          <i class="bi bi-flag" aria-hidden="true"></i>
+          {% if card.next_milestone %}
+            Next: <strong>{{ card.next_milestone.name }}</strong>,
+            <span{% if card.overdue %} class="text-danger fw-semibold"{% endif %}>{{ card.next_milestone.due_date|date:"j M Y" }}{% if card.overdue %} (overdue){% endif %}</span>
+          {% else %}
+            <span class="text-body-secondary">No upcoming milestones</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
 </div>
-<button class="btn btn-primary" hx-get="{% url 'health' %}" hx-target="#health-result" hx-swap="innerHTML">
-  Check server health (HTMX)
-</button>
-<pre id="health-result" class="mt-3 mb-0"></pre>
+
+{% else %}
+<div class="text-center text-body-secondary py-5">
+  <p class="mb-2">No active projects yet.</p>
+  <a class="btn btn-primary" href="{% url 'projects:list' %}">Go to Projects</a>
+</div>
+{% endif %}
 {% endblock %}

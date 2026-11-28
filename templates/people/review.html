@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Review: {{ person.name }} · Delivery Tool{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="d-print-none"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'people:list' %}">People</a></li><li class="breadcrumb-item"><a href="{% url 'people:detail' person.pk %}">{{ person.name }}</a></li><li class="breadcrumb-item active" aria-current="page">Review summary</li></ol></nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Review summary: {{ person.name }}</h1>
+    <div class="text-body-secondary">{{ person.title|default:"No title" }} · {{ period_start|date:"j M Y" }} – {{ period_end|date:"j M Y" }}</div>
+    <div class="small text-danger"><i class="bi bi-lock" aria-hidden="true"></i> Confidential: for leads and owners only.</div>
+  </div>
+  <div class="d-print-none text-nowrap">
+    <a class="btn btn-outline-secondary" href="{% url 'people:review_csv' person.pk %}?start={{ period_start|date:'Y-m-d' }}&end={{ period_end|date:'Y-m-d' }}"><i class="bi bi-download" aria-hidden="true"></i> CSV</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+  </div>
+</div>
+
+<form class="row g-2 align-items-end mb-4 d-print-none" method="get">
+  <div class="col-auto"><label class="form-label" for="start">From</label><input class="form-control" type="date" id="start" name="start" value="{{ period_start|date:'Y-m-d' }}"></div>
+  <div class="col-auto"><label class="form-label" for="end">To</label><input class="form-control" type="date" id="end" name="end" value="{{ period_end|date:'Y-m-d' }}"></div>
+  <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Update</button></div>
+</form>
+
+<section class="mb-4" aria-labelledby="rs-h">
+  <h2 class="h5" id="rs-h">Delivery</h2>
+  {% include "people/_perf_stats.html" %}
+</section>
+
+<section class="mb-4" aria-labelledby="rn-h">
+  <h2 class="h5" id="rn-h">Notes in this period</h2>
+  {% for n in notes %}
+    {% include "people/_review_note.html" with show_actions=False %}
+  {% empty %}<p class="text-body-secondary">No notes in this period.</p>{% endfor %}
+</section>
+{% endblock %}

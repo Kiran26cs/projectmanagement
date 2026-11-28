@@ -24,7 +24,7 @@ class Project(TeamOwnedModel):
     name = models.CharField(max_length=200)
     key = models.CharField(max_length=10, help_text="Short code, e.g. PAY")
     description = models.TextField("Scope", blank=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PLANNED)
+    status = models.CharField(max_length=40, default=Status.PLANNED)  # a ListOption key
     priority = models.PositiveSmallIntegerField(choices=Priority.choices, default=Priority.MEDIUM)
     start = models.DateField(null=True, blank=True)
     target_date = models.DateField(null=True, blank=True)
@@ -52,6 +52,55 @@ class Project(TeamOwnedModel):
         return f"{self.key} {self.name}"
 
 
+class MilestoneTemplate(TeamOwnedModel):
+    """A named set of milestones that is copied onto a project when it is created.
+
+    Templates are never deleted (archive them instead) and changing one does not touch existing
+    projects: the milestones are copied once, at creation.
+    """
+
+    key = models.SlugField(max_length=60, editable=False)
+    name = models.CharField(max_length=100)
+    is_default = models.BooleanField(
+        default=False, help_text="Preselected when a new project is created."
+    )
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["team", "key"], name="projects_mtemplate_key_uniq"),
+            models.UniqueConstraint(fields=["team", "name"], name="projects_mtemplate_name_uniq"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class TemplateMilestone(TeamOwnedModel):
+    """One milestone of a template. Its id is the "common ID" shared by every project's copy, so
+    milestones can be filtered across projects. Archive it instead of deleting it."""
+
+    template = models.ForeignKey(
+        MilestoneTemplate, on_delete=models.PROTECT, related_name="items"
+    )
+    name = models.CharField(max_length=200)
+    phase = models.CharField(max_length=40, blank=True)  # a ListOption key
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["template", "position", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["template", "name"], name="projects_titem_name_uniq"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Milestone(TeamOwnedModel):
     class Phase(models.TextChoices):
         DESIGN = "design", "Design"
@@ -66,7 +115,16 @@ class Milestone(TeamOwnedModel):
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="milestones")
     name = models.CharField(max_length=200)
-    phase = models.CharField(max_length=10, choices=Phase.choices, blank=True)
+    phase = models.CharField(max_length=40, blank=True)  # a ListOption key
+    template_item = models.ForeignKey(
+        TemplateMilestone,
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="milestones",
+        help_text="Set when the milestone was copied from a template; shared by all projects.",
+    )
     due_date = models.DateField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     completed_at = models.DateTimeField(null=True, blank=True, editable=False)

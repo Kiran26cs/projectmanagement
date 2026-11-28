@@ -1,0 +1,43 @@
+{% if page.object_list %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>To-do</th><th>Project</th><th>Assignee</th><th>Due</th>{% if can_edit %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for todo in page.object_list %}
+      <tr>
+        <td>
+          {% if todo.done %}<span class="text-decoration-line-through text-body-secondary">{{ todo.title }}</span>
+          {% else %}{{ todo.title }}{% endif %}
+        </td>
+        <td><a class="text-decoration-none" href="{% url 'projects:detail' todo.project_id %}">{{ todo.project.key }}</a></td>
+        <td>{{ todo.assignee.name|default:"—" }}</td>
+        <td>
+          {{ todo.due_date|date:"j M Y"|default:"—" }}
+          {% if not todo.done and todo.due_date and todo.due_date < today %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Overdue</span>{% endif %}
+        </td>
+        {% if can_edit %}
+        <td class="text-end text-nowrap">
+          <form class="d-inline" hx-post="{% url 'todos:toggle_done' todo.pk %}">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-success" type="submit">{% if todo.done %}Reopen{% else %}Done{% endif %}</button>
+          </form>
+          <button class="btn btn-sm btn-outline-primary" hx-get="{% url 'todos:edit' todo.pk %}" hx-target="#modal-content">Edit</button>
+          <form class="d-inline" hx-post="{% url 'todos:delete' todo.pk %}" hx-confirm="Delete this to-do?">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<nav class="d-flex justify-content-between align-items-center" aria-label="Pages">
+  <span class="text-body-secondary small">{{ page.paginator.count }} to-do{{ page.paginator.count|pluralize }} · page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <div class="btn-group">
+    {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+  </div>
+</nav>
+{% else %}
+<p class="text-body-secondary">No to-dos match.{% if can_edit %} Add one with “New to-do”.{% endif %}</p>
+{% endif %}
